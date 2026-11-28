@@ -10,6 +10,7 @@ import pytest
 
 from stintwise import analysis
 from stintwise.caution import CautionCall, evaluate
+from stintwise.caution_model import assess
 from stintwise.costs import stop_costs
 from stintwise.debrief import debrief
 from stintwise.fit import fit_caution_model, fit_rules
@@ -67,7 +68,8 @@ def run_js(job, tmp_path):
 def datasets(tmp_path):
     files = {"synthetic": write_sample(tmp_path / "synthetic.csv", seed=11)}
     wanted = ["lmc-2026-r6-autodromo-do-algarve", "lmc-2025-r6-autodromo-do-algarve",
-              "elms-2026-r5-silverstone", "lmc-2023-r5-spa-francorchamps"]
+              "elms-2026-r5-silverstone", "lmc-2023-r5-spa-francorchamps",
+              "elms-2022-r2-imola", "elms-2022-r6-autodromo-do-algarve"]  # many FCY stops
     for name in wanted:
         path = ROOT / "data/races" / f"{name}.csv"
         if path.is_file():
@@ -126,6 +128,10 @@ def test_engine_parity(tmp_path):
               "refs": c.refs, "known_at": c.known_at} for c in stop_costs(race)])
     model = fit_caution_model([races[i] for i in ids])
     add({"kind": "caution_model", "races": ids}, model)
+    for flag, entry in model.items():
+        for args in ((30.0, 160.0, 60.0, 0.4), (200.0, 65.0, None, None), (5.0, 90.0, 300.0, 0.5)):
+            add({"kind": "assess", "entry": entry, "args": list(args), "flag": flag},
+                assess(entry, *args, flag=flag))
     cls0 = races[ids[-1]].classes[-1]
     usable = [i for i in ids if cls0 in races[i].classes]
     add({"kind": "fit", "races": usable, "cls": cls0},

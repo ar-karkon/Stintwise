@@ -8,13 +8,17 @@ redistributed.
 
 ## 1. What the mandatory stop costs
 
-*Update:* measured over 2022–2026 with the neighbour method used by the live engine
-(time lost against nearby cars that stayed out), the mandatory stop in a 2-hour Le Mans
-Cup race costs **168 s under green** (669 stops) and **103 s under the Safety Car**
-(19 stops). Under FCY it averages 169 s (8 stops), because most FCYs end before a
-160-second stop is over. That is why the live call is a probability based on how long the
-caution has already run (see [ACCURACY.md](ACCURACY.md)). The original 2026-only figures
-follow.
+*Update (corrected measurement, see [ACCURACY.md](ACCURACY.md)):* measured against
+nearby cars that stayed out, the mandatory stop in a 2-hour Le Mans Cup race (2022–2026)
+costs **172 s under green** (187 stops with clean references). Caution stops can rarely be
+measured in Le Mans Cup, because the whole field usually pits under the same caution and
+nobody stays out to compare with: the five Safety Car stops that can be measured cost a
+median **34 s**. Across Le Mans Cup and ELMS (127 Safety Car and 226 FCY stops), a stop the
+Safety Car fully covers costs only the part of the queue that was behind the car, and a
+stop under FCY saves about two thirds of the time the FCY covers. An earlier version of
+this page quoted 103 s under the Safety Car; that figure credited the stop with the field
+closing up behind the Safety Car. The original 2026-only figures follow; they use the
+field-median method, a relative measure.
 
 Every car makes one driver-change stop with a minimum pit-lane time. Measured against
 the class's median lap at the same moment and under the same flag (in-lap + out-lap
@@ -44,8 +48,10 @@ the eleven LMP3 Pro/Am cars (#71, #66, #98 and #49) had made their stop under gr
 between 14 and 30 seconds earlier; #34 and #48 stopped under the FCY. #71 still won the
 class. The margin between a normal stop and a cheap one was a single lap.
 Replayed with rules learned only from earlier races, the pit wall tells #34 "BOX BOX:
-stopping under FCY saves ~86 s (84% of similar stops gained time)" at 55:02; the team
-boxed at 56:49, still under the FCY.
+stopping under FCY saves ~80 s (95% of similar stops gained time)" at 55:02. The team
+boxed at 56:49, but the FCY ended at 57:10, so most of the 173-second stop ran under green.
+Every car near #34 on track stopped around the same time, so what the stop gained cannot
+be measured from timing.
 
 **Silverstone (round 5): extra stops under the Safety Car.** The Safety Car from 1:08 to
 1:34 came after the window. Several LMP3 Pro/Am cars made a second, short service stop
@@ -60,7 +66,7 @@ guessing.
 ## 4. What this means on the pit wall
 
 - With rules learned from earlier races, the live engine calls each caution in under a
-  second: "BOX BOX: stopping under FCY saves ~86 s (84% of similar stops gained time)",
+  second: "BOX BOX: stopping under FCY saves ~80 s (95% of similar stops gained time)",
   or "stay out: window not open", or "stay out: a driver change now leaves our Bronze
   10 min short".
 - The net order (positions once every car has made the stops it still owes) shows who is

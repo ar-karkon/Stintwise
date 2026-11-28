@@ -139,6 +139,11 @@ class Race:
         return max(300.0, round((self.duration - 1.5 * typical) / 300) * 300)
 
     @property
+    def flags_known(self) -> bool:
+        """Older timing files (before mid-2021) carry no flag column data at all."""
+        return any(lap.flag != "GF" for lap in self.laps)
+
+    @property
     def red_flagged(self) -> bool:
         return any(lap.flag == "RED" for lap in self.laps)
 

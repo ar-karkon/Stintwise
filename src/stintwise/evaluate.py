@@ -98,7 +98,7 @@ def evaluate(items: list[Item], history_limit: int = 14) -> dict:
         _parser_metrics(target, acc)
         costs = stop_costs(race)
         cost_by_stop = {(c.stop.car, c.stop.in_lap): c for c in costs}
-        for c in costs:
+        for c in costs if race.flags_known else []:
             if c.stop.kind == "service":
                 acc.add("cost_coverage", c.cost_s is not None, target.series)
                 acc.add("neighbour_coverage", c.method == "neighbours", target.series)
@@ -248,9 +248,11 @@ def _cost_metrics(target: Item, cls: str, rules: dict, cost_by_stop: dict, acc: 
     cautions. Repairs are not scored (their length is not a strategy choice).
     """
     from .analysis import caution_periods
-    from .caution_model import THRESHOLD_S, assess
+    from .caution_model import THRESHOLD_S, assess, stop_queue
 
     race = target.race
+    if not race.flags_known:  # stops under an unflagged caution would look like green stops
+        return
     extra = rules.get("cost_extra_s") or {}
     model = rules.get("caution_model") or {}
     periods = caution_periods(race)
@@ -270,7 +272,8 @@ def _cost_metrics(target: Item, cls: str, rules: dict, cost_by_stop: dict, acc: 
         entry = model.get(g)
         if not p or not entry or "GREEN" not in extra:
             continue
-        a = assess(entry, s.race_time - p["start"], s.pit_time)
+        q_len, q_pos = stop_queue(race, s.car, s.in_lap, s.race_time)
+        a = assess(entry, s.race_time - p["start"], s.pit_time, q_len, q_pos, flag=g)
         if a is None:
             continue
         real_gain = extra["GREEN"] - (c.cost_s - s.pit_time)

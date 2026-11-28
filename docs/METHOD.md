@@ -70,16 +70,31 @@ measure it exist). Tests check that cutting the file at `t` does not change the 
   plus the stops it still owes. Cars owing the same number of stops keep their timing
   order. The standard cost is the pit-lane time measured in this race (after two stops)
   plus the learned extra.
-- **Caution call** (`stintwise.caution_model`): the 25 past stops made at the most similar
-  point of an earlier caution of the same kind (FCY or Safety Car), pooled over every
-  class, give the chance the stop gains time, the median gain and the middle half, all
-  as a share of our pit-lane time. A conformal 90% range is sized by the model's errors
-  on races it had not seen. The call is "stay out" when no stop is owed, the window is
-  not open, or a driver change would leave the current driver short of minimum drive
-  time with no later stop to fix it.
-- **Stop cost** (`stintwise.costs`): time lost against up to six cars on the same lap,
-  within two minutes, that made no stop over the in-lap and out-lap (extended to the
-  restart for a stop under a caution).
+- **Caution call** (`stintwise.caution_model`): the gain of stopping now against staying
+  out (and stopping later under green) is `b · pit time · coverage` under FCY and
+  `b · pit time · coverage − c · queue behind` under a Safety Car. `coverage` is the share
+  of the stop the caution is expected to cover, from how long past cautions of the same
+  kind lasted given how long this one has run; `queue behind` is the seconds of queue
+  behind the car at its last crossing. There is no constant: a stop the caution does not
+  cover is a green stop. Learned from every earlier race (all classes; the field runs at
+  the same speed under a caution): b = 0.67 under FCY (80 km/h instead of racing speed),
+  b = 1.02 and c = 0.39 under a Safety Car (a covered stop costs only the queue behind).
+  The chance of gaining time, the middle half and a 90% range come from the model's
+  errors on races it had not seen (leave one race out); FCY errors are kept as a share
+  of the pit time (about 12% for short and long stops alike). When the Safety Car queue
+  has not formed yet (longer than 150 s), the call says it is less certain: the few past
+  stops made then depended on where the queue formed. The call is "stay out" when no
+  stop is owed, the window is not open, or a driver change would leave the current
+  driver short of minimum drive time with no later stop to fix it.
+- **Stop cost** (`stintwise.costs`): green stop: time lost against up to six cars on the
+  same lap, within two minutes, that made no stop over the in-lap and out-lap. Caution
+  stop: the whole caution (and any caution straight after it) must lie inside the window
+  of our car and of every reference, else a car that met the caution a lap later looks
+  faster or slower than it was; the references are the three cars nearest on track
+  (within half a lap, any class) that stayed out. Behind a Safety Car the field closes
+  up whether we stop or not, so the closing-up is measured from the references (median
+  slope of their after-caution against their before-caution crossing times, about 1
+  under FCY) and our would-be crossing is read off that line.
 - **Drive-time watch:** latest change = race length − remaining minimums of the other
   drivers − 3 min pit allowance.
 

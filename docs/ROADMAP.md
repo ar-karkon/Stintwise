@@ -7,7 +7,7 @@
 - [x] AI race engineer: claude.ai pit wall (tools, voice) and MCP server
 - [x] Stint / tyre / driver planner (exact DP, brute-force tested)
 - [x] JavaScript engine with parity tests against Python on real races
-- [x] Accuracy benchmark on 56 real races with targets ([ACCURACY.md](ACCURACY.md))
+- [x] Accuracy benchmark on 100 real races (2019–2026), all 13 targets met ([ACCURACY.md](ACCURACY.md))
 - [x] Official classification: minimum drive time, driver categories, penalty check
 - [x] Calibrated caution calls, conformal ranges, number check on AI answers
 - [ ] Live mode: read the championship's live timing feed during a race weekend

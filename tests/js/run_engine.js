@@ -25,6 +25,7 @@ for (const task of job.tasks) {
       case "costs": value = S.stopCosts(r).map((c) => ({ car: c.stop.car, in_lap: c.stop.in_lap,
         cost_s: c.cost_s, method: c.method, refs: c.refs, known_at: c.known_at })); break;
       case "caution_model": value = S.fitCautionModel(task.races.map((id) => races[id])); break;
+      case "assess": value = S.assessCaution(task.entry, ...task.args, task.flag); break;
       case "plan": value = S.plan(task.spec); break;
       case "caution": value = S.evaluateCaution(task.call); break;
       case "round": value = task.values.map(([x, n]) => S.pyRound(x, n)); break;

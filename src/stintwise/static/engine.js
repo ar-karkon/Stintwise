@@ -137,6 +137,7 @@
       const typical = green.length ? green[green.length >> 1] : 0;
       this.scheduled_duration = Math.max(300, pyRound((this.duration - 1.5 * typical) / 300, 0) * 300);
       this.red_flagged = this.laps.some((l) => l.flag === "RED");
+      this.flags_known = this.laps.some((l) => l.flag !== "GF");
       this.cache = new Map();
     }
     carLaps(car) {
@@ -674,26 +675,108 @@
     return result;
   }
 
-  // Caution model: past stops at the same point of a caution (see caution_model.py).
-  const KNN_K = 25, GAIN_THRESHOLD_S = 5.0;
-  function cautionDistance(a, b) {
-    a = Math.max(0, a); b = Math.max(0, b);
-    return Math.abs(a - b) / (Math.min(a, b) + 60);
+  // Caution model: gain = b * pit time covered by the caution (- c * queue behind under
+  // a Safety Car), learned from earlier races (see caution_model.py).
+  const GAIN_THRESHOLD_S = 5.0, QUEUE_GAP_LAPS = 0.25, QUEUE_WINDOW_LAPS = 0.6, COVERAGE_STEP_S = 10.0;
+  const RIDGE = 1.0, MIN_SAMPLES = 15, SPREAD_QUEUE_S = 150.0, RELATIVE_ERRORS = ["FCY"];
+  function queueFeatures(crossings, tCross, knownUntil, typicalLap) {
+    if (!typicalLap) return [null, null];
+    const lo = bisectLeft(crossings, tCross - QUEUE_WINDOW_LAPS * typicalLap);
+    const hi = bisectRight(crossings, Math.min(knownUntil, tCross + QUEUE_WINDOW_LAPS * typicalLap));
+    const near = crossings.slice(lo, hi);
+    if (!near.length) return [null, null];
+    const gap = QUEUE_GAP_LAPS * typicalLap;
+    let start = tCross, end = tCross;
+    let k = bisectLeft(near, tCross);
+    while (k > 0 && start - near[k - 1] < gap) { start = near[k - 1]; k -= 1; }
+    k = bisectRight(near, tCross);
+    while (k < near.length && near[k] - end < gap) { end = near[k]; k += 1; }
+    const length = end - start;
+    return [length, length > 0 ? (tCross - start) / length : 0.5];
   }
-  function cautionNeighbours(entry, elapsed, k = KNN_K) {
-    return sortBy(entry.samples || [], (r) => [cautionDistance(r[0], elapsed), r[0], r[1]]).slice(0, k);
+  function raceCrossings(race) {
+    if (!race.cache) race.cache = new Map();
+    if (!race.cache.has("crossings")) {
+      race.cache.set("crossings", race.laps.filter((l) => l.elapsed !== null).map((l) => l.elapsed)
+        .sort((a, b) => a - b));
+    }
+    return race.cache.get("crossings");
   }
-  function assessCaution(entry, elapsed, pitTime) {
-    const near = cautionNeighbours(entry, elapsed);
-    if (near.length < 5) return null;
-    const gains = near.map((r) => r[1] * pitTime);
-    const mid = quantile(gains, 0.5);
-    const q = entry.residual_q90 !== undefined ? entry.residual_q90 : entry.residual_q80;
-    const rng = has(q) ? [mid - q * pitTime, mid + q * pitTime] : [quantile(gains, 0.1), quantile(gains, 0.9)];
-    return { p_gain: gains.filter((g) => g > GAIN_THRESHOLD_S).length / gains.length, gain_s: mid,
-      range_s: rng, middle_s: [quantile(gains, 0.25), quantile(gains, 0.75)], n: near.length };
+  function typicalGreenLap(race, until = null) {
+    const laps = race.laps.filter((l) => isGreen(l) && l.lap_time &&
+      (until === null || (l.elapsed !== null && l.elapsed <= until))).map((l) => l.lap_time).sort((a, b) => a - b);
+    return laps.length ? laps[laps.length >> 1] : null;
   }
-  const mins = (seconds) => `${fmt(Math.max(0, seconds) / 60, 0)} min`;
+  function stopQueue(race, car, inLap, decidedAt, typical = null) {
+    const prev = race.carLaps(car).find((l) => l.lap === inLap - 1);
+    if (!prev || prev.elapsed === null) return [null, null];
+    const typ = typical !== null ? typical : typicalGreenLap(race, decidedAt);
+    return queueFeatures(raceCrossings(race), prev.elapsed, decidedAt, typ);
+  }
+  function cautionCoverage(durations, elapsed, pitTime) {
+    const n = durations.length;
+    const alive = n - bisectLeft(durations, elapsed);
+    if (alive <= 0) return 0.0;
+    let total = 0.0, steps = 0, u = 0.0;
+    while (u < pitTime) {
+      total += (n - bisectLeft(durations, elapsed + u)) / alive;
+      steps += 1;
+      u += COVERAGE_STEP_S;
+    }
+    return steps ? total / steps : 0.0;
+  }
+  function behindS(queueS, queuePos) {
+    const q = queueS !== null && queueS !== undefined ? queueS : 150.0;
+    const p = queuePos !== null && queuePos !== undefined ? queuePos : 0.5;
+    return q * (1.0 - p);
+  }
+  function cautionFeatures(flag, durations, elapsed, pitTime, queueS, queuePos) {
+    const x = [pitTime * cautionCoverage(durations, elapsed, pitTime)];
+    if (flag === "SC") x.push(behindS(queueS, queuePos));
+    return x;
+  }
+  function ridgeFit(rows, targets, ridge = RIDGE) {
+    const n = rows[0].length;
+    const m = [];
+    for (let i = 0; i < n; i++) m.push(new Array(n + 1).fill(0.0));
+    rows.forEach((x, r) => {
+      const y = targets[r];
+      for (let i = 0; i < n; i++) {
+        for (let j = 0; j < n; j++) m[i][j] += x[i] * x[j];
+        m[i][n] += x[i] * y;
+      }
+    });
+    for (let i = 0; i < n; i++) m[i][i] += ridge;
+    for (let c = 0; c < n; c++) {
+      let piv = c;
+      for (let r = c + 1; r < n; r++) if (Math.abs(m[r][c]) > Math.abs(m[piv][c])) piv = r;
+      [m[c], m[piv]] = [m[piv], m[c]];
+      if (m[c][c] === 0) continue;
+      for (let r = 0; r < n; r++) {
+        if (r === c) continue;
+        const f = m[r][c] / m[c][c];
+        for (let k = c; k <= n; k++) m[r][k] -= f * m[c][k];
+      }
+    }
+    return m.map((row, i) => (row[i] ? row[n] / row[i] : 0.0));
+  }
+  const predictLinear = (coef, x) => coef.reduce((acc, a, i) => acc + a * x[i], 0);
+  function assessCaution(entry, elapsed, pitTime, queueS = null, queuePos = null, flag = "SC") {
+    const coef = entry.coef, res0 = entry.residuals;
+    if (!coef || !coef.length || !res0 || !res0.length) return null;
+    const x = cautionFeatures(flag, entry.durations, elapsed, pitTime, queueS, queuePos);
+    const gain = predictLinear(coef, x);
+    const res = entry.relative ? res0.map((r) => r * pitTime) : res0;
+    return {
+      p_gain: res.filter((r) => gain + r > GAIN_THRESHOLD_S).length / res.length,
+      gain_s: gain,
+      range_s: [gain + quantile(res, 0.05), gain + quantile(res, 0.95)],
+      middle_s: [gain + quantile(res, 0.25), gain + quantile(res, 0.75)],
+      coverage: pitTime ? x[0] / pitTime : 0.0,
+      n: entry.n || 0,
+      spread_queue: flag === "SC" && queueS !== null && queueS !== undefined && queueS >= SPREAD_QUEUE_S,
+    };
+  }
 
   function cautionOpportunity(ctx, state, flag, t) {
     const rules = ctx.rules;
@@ -705,12 +788,19 @@
     const lapNow = ctx.cautionLap(t, flag) || (pace ? pace * (DEFAULT_CAUTION_RATIO[flag] || 1.6) : null);
     const arrival = Math.max(t, (state.last_elapsed || t) + (lapNow || 0));
     const entry = (rules.caution_model || {})[flag];
-    const assessed = entry && Object.keys(entry).length && pit ? assessCaution(entry, arrival - start, pit) : null;
+    let assessed = null;
+    if (entry && Object.keys(entry).length && pit) {
+      let q = [null, null];
+      if (state.last_elapsed !== null && state.last_elapsed !== undefined) {
+        q = queueFeatures(raceCrossings(ctx.race), state.last_elapsed, t, typicalGreenLap(ctx.race, t));
+      }
+      assessed = assessCaution(entry, arrival - start, pit, q[0], q[1], flag);
+    }
     let cautionLoss, basis, gain, pGain = null, gainRange = null, gainMiddle = null;
     if (assessed) {
       gain = assessed.gain_s; pGain = assessed.p_gain; gainRange = assessed.range_s; gainMiddle = assessed.middle_s;
       cautionLoss = has(greenLoss) ? greenLoss - gain : null;
-      basis = `${assessed.n} stops made ${mins(arrival - start)} into earlier ${flag} periods`;
+      basis = `${assessed.n} earlier ${flag} stops; this ${flag} expected to cover ${fmt(assessed.coverage * 100, 0)}% of the stop`;
     } else {
       const observed = ctx.serviceLoss(t, flag);
       const learnedMap = rules.caution_loss_s || {};
@@ -727,6 +817,7 @@
     }
     const remaining = state.remaining_service || 0;
     const notes = [];
+    if (assessed && assessed.spread_queue) notes.push("field still spread out behind the Safety Car: less certain");
     if (has(rules.window_open_s) && t < rules.window_open_s) notes.push(`pit window opens at ${clock(rules.window_open_s)}`);
     if (has(rules.window_close_s) && t > rules.window_close_s) notes.push("pit window closed");
     const status = driveTimeStatus(rules, state.drive_time || {}, state.driver, t, ctx.duration, 180,
@@ -1099,45 +1190,31 @@
     if (!race.cache.has("stop_costs")) race.cache.set("stop_costs", computeStopCosts(race));
     return race.cache.get("stop_costs").filter((c) => !cls || c.stop.car_class === cls);
   }
+  const CAUTION_REFS = 3;
+  const CAUTION_TRIES = [[0, 0], [0, 1], [0, 2], [1, 0], [1, 1], [1, 2]];
   function computeStopCosts(race) {
     const all = pitStops(race, null);
     const byCar = new Map();
     for (const s of all) { if (!byCar.has(s.car)) byCar.set(s.car, []); byCar.get(s.car).push(s); }
-    const lapsByCar = new Map();
+    const lapsByCar = new Map(), crossings = new Map();
     for (const c of race.cars) {
       const m = new Map();
       for (const l of race.carLaps(c)) m.set(l.lap, l);
       lapsByCar.set(c, m);
+      crossings.set(c, sortBy(race.carLaps(c).filter((l) => l.elapsed !== null).map((l) => [l.elapsed, l.lap]),
+        (x) => x));
     }
     const cautions = cautionPeriods(race);
+    const green = race.laps.filter((l) => isGreen(l) && l.lap_time).map((l) => l.lap_time).sort((a, b) => a - b);
+    const typical = green.length ? green[green.length >> 1] : 120;
     const fieldAll = new FieldPace(race, null);
     const out = [];
     for (const s of all) {
-      const mine = lapsByCar.get(s.car);
-      const period = cautions.find((p) => p.start - 1 <= s.race_time && s.race_time <= p.end + 30);
-      const na = s.in_lap - 1;
-      let nb = s.in_lap + 1;
-      if (period && flagGroup(s.flag) !== "GREEN") {
-        const after = [...mine.values()].filter((l) => l.elapsed && l.elapsed > period.end).map((l) => l.lap);
-        if (after.length) nb = Math.max(nb, Math.min(...after));
-      }
+      const window = flagGroup(s.flag) !== "GREEN" ? cautionWindow(cautions, s.race_time, typical) : null;
+      const found = window === null ? greenCost(s, lapsByCar, byCar)
+        : cautionCost(s, window, lapsByCar, crossings, byCar, typical);
       let cost = null, method = "none", nrefs = 0, known = s.exit_time || s.race_time;
-      if (mine.has(na) && mine.has(nb) && mine.get(na).elapsed && mine.get(nb).elapsed) {
-        const ta = mine.get(na).elapsed, tb = mine.get(nb).elapsed;
-        let refs = [];
-        for (const [other, laps] of lapsByCar) {
-          if (other === s.car || !laps.has(na) || !laps.has(nb)) continue;
-          const la = laps.get(na), lb = laps.get(nb);
-          if (la.elapsed === null || lb.elapsed === null || Math.abs(la.elapsed - ta) > REF_WINDOW_S) continue;
-          if ((byCar.get(other) || []).some((x) => na <= x.in_lap && x.in_lap <= nb)) continue;
-          refs.push([la.car_class !== s.car_class ? 1 : 0, Math.abs(la.elapsed - ta), lb.elapsed - la.elapsed]);
-        }
-        refs = sortBy(refs, (r) => r).slice(0, MAX_REFS);
-        if (refs.length) {
-          cost = (tb - ta) - median(refs.map((r) => r[2]));
-          method = "neighbours"; nrefs = refs.length; known = tb;
-        }
-      }
+      if (found !== null) { [cost, nrefs, known] = found; method = "neighbours"; }
       if (cost === null) {
         cost = s.loss_vs_field;
         if (cost === null && flagGroup(s.flag) !== "GREEN" && s.exit_time !== null) {
@@ -1149,6 +1226,76 @@
       out.push({ stop: s, cost_s: cost, method, refs: nrefs, known_at: known });
     }
     return out;
+  }
+  function cautionWindow(cautions, t, typicalLap) {
+    const k = cautions.findIndex((p) => p.start - 1 <= t && t <= p.end + 30);
+    if (k < 0) return null;
+    const start = cautions[k].start;
+    let end = cautions[k].end;
+    for (const p of cautions.slice(k + 1)) {
+      if (p.start - end > 1.5 * typicalLap) break;
+      end = Math.max(end, p.end);
+    }
+    return [start, end];
+  }
+  function greenCost(s, lapsByCar, byCar) {
+    const mine = lapsByCar.get(s.car);
+    const na = s.in_lap - 1, nb = s.in_lap + 1;
+    if (!(mine.has(na) && mine.has(nb) && mine.get(na).elapsed && mine.get(nb).elapsed)) return null;
+    const ta = mine.get(na).elapsed, tb = mine.get(nb).elapsed;
+    let refs = [];
+    for (const [other, laps] of lapsByCar) {
+      if (other === s.car || !laps.has(na) || !laps.has(nb)) continue;
+      const la = laps.get(na), lb = laps.get(nb);
+      if (la.elapsed === null || lb.elapsed === null || Math.abs(la.elapsed - ta) > REF_WINDOW_S) continue;
+      if ((byCar.get(other) || []).some((x) => na <= x.in_lap && x.in_lap <= nb)) continue;
+      refs.push([la.car_class !== s.car_class ? 1 : 0, Math.abs(la.elapsed - ta), lb.elapsed - la.elapsed]);
+    }
+    refs = sortBy(refs, (r) => r).slice(0, MAX_REFS);
+    if (!refs.length) return null;
+    return [(tb - ta) - median(refs.map((r) => r[2])), refs.length, tb];
+  }
+  function cautionCost(s, window, lapsByCar, crossings, byCar, typical) {
+    const [t0, t1] = window;
+    const mine = lapsByCar.get(s.car);
+    const before = [], after = [];
+    for (const [n, lap] of mine) {
+      if (lap.elapsed !== null && lap.elapsed < t0) before.push(n);
+      if (lap.elapsed !== null && lap.elapsed > t1) after.push(n);
+    }
+    if (!before.length || !after.length) return null;
+    const na0 = Math.min(s.in_lap - 1, Math.max(...before)), nb0 = Math.max(s.in_lap + 1, Math.min(...after));
+    for (const [da, db] of CAUTION_TRIES) {
+      const na = na0 - da, nb = nb0 + db;
+      if (!(mine.has(na) && mine.has(nb) && mine.get(na).elapsed && mine.get(nb).elapsed)) continue;
+      const ta = mine.get(na).elapsed, tb = mine.get(nb).elapsed;
+      const points = [];
+      for (const [other, seq] of crossings) {
+        if (other === s.car) continue;
+        let i = 0;
+        while (i < seq.length && seq[i][0] < ta) i++;
+        const near = [i - 1, i].filter((j) => j >= 0 && j < seq.length && seq[j][0] < t0 &&
+          Math.abs(seq[j][0] - ta) <= 0.5 * typical).map((j) => seq[j]);
+        if (!near.length) continue;
+        const [la, ka] = sortBy(near, (c) => [Math.abs(c[0] - ta), c[0]])[0];
+        const lapB = lapsByCar.get(other).get(ka + (nb - na));
+        if (!lapB || lapB.elapsed === null || lapB.elapsed <= t1) continue;
+        if ((byCar.get(other) || []).some((x) => ka <= x.in_lap && x.in_lap <= ka + (nb - na))) continue;
+        points.push([Math.abs(la - ta), la, lapB.elapsed]);
+      }
+      const used = sortBy(points, (p) => p).slice(0, CAUTION_REFS);
+      const slopes = [];
+      for (let i = 0; i < used.length; i++) {
+        for (const b of used.slice(i + 1)) {
+          if (Math.abs(b[1] - used[i][1]) > 1.0) slopes.push((b[2] - used[i][2]) / (b[1] - used[i][1]));
+        }
+      }
+      if (used.length < 2 || !slopes.length) continue;
+      const closing = Math.min(1.5, Math.max(0.0, median(slopes)));
+      const cost = median(used.map(([, la, lb]) => (tb - lb) - closing * (ta - la)));
+      return [cost, used.length, Math.max(tb, ...used.map((u) => u[2]))];
+    }
+    return null;
   }
 
   // ---------------------------------------------------------------- fit
@@ -1177,39 +1324,45 @@
   function fitCautionModel(races, greenExtra = 5.5) {
     const samples = new Map(), durations = new Map();
     races.forEach((race, raceNo) => {
+      if (!race.flags_known) return;
       const periods = cautionPeriods(race);
       for (const p of periods) { if (!durations.has(p.flag)) durations.set(p.flag, []); durations.get(p.flag).push(p.duration); }
       const costs = stopCosts(race);
       const normal = costs.filter((c) => c.stop.kind === "service" && c.stop.pit_time).map((c) => c.stop.pit_time);
       if (!normal.length) return;
       const limit = 1.3 * median(normal);
+      const typical = typicalGreenLap(race);
       for (const c of costs) {
         const st = c.stop, g = flagGroup(st.flag);
         if (st.kind !== "service" || g === "GREEN" || c.method !== "neighbours" || !st.pit_time ||
             st.pit_time > limit || c.cost_s === null) continue;
         const p = periods.find((p) => p.start - 1 <= st.race_time && st.race_time <= p.end + 30);
         if (p) {
+          const [qLen, qPos] = stopQueue(race, st.car, st.in_lap, st.race_time, typical);
           if (!samples.has(g)) samples.set(g, []);
-          samples.get(g).push([pyRound(st.race_time - p.start, 1),
-            pyRound((greenExtra - (c.cost_s - st.pit_time)) / st.pit_time, 3), raceNo]);
+          samples.get(g).push([st.race_time - p.start, greenExtra - (c.cost_s - st.pit_time), qLen, qPos,
+            st.pit_time, raceNo]);
         }
       }
     });
     const model = {};
     for (const [flag, rows] of samples) {
-      if (rows.length < 5) continue;
+      const durs = (durations.get(flag) || []).map((d) => pyRound(d, 1)).sort((a, b) => a - b);
+      if (rows.length < MIN_SAMPLES || durs.length < 5) continue;
+      const xs = (rs) => rs.map((r) => cautionFeatures(flag, durs, r[0], r[4], r[2], r[3]));
+      const coef = ridgeFit(xs(rows), rows.map((r) => r[1]));
+      const relative = RELATIVE_ERRORS.includes(flag);
       const residuals = [];
-      for (const row of rows) {
-        const near = cautionNeighbours({ samples: rows.filter((r) => r[2] !== row[2]) }, row[0]).map((r) => r[1]);
-        if (near.length >= 5) residuals.push(Math.abs(row[1] - median(near)));
+      for (const raceNo of [...new Set(rows.map((r) => r[5]))].sort((a, b) => a - b)) {
+        const train = rows.filter((r) => r[5] !== raceNo), test = rows.filter((r) => r[5] === raceNo);
+        if (train.length < 10) continue;
+        const cOut = ridgeFit(xs(train), train.map((r) => r[1]));
+        xs(test).forEach((x, i) => residuals.push((test[i][1] - predictLinear(cOut, x)) / (relative ? test[i][4] : 1.0)));
       }
-      const entry = { samples: sortBy(rows.map((r) => [r[0], r[1]]), (r) => r),
-        periods: (durations.get(flag) || []).length };
-      if (residuals.length >= 10) {
-        entry.residual_q80 = pyRound(quantile(residuals, 0.8), 3);
-        entry.residual_q90 = pyRound(quantile(residuals, 0.9), 3);
-      }
-      model[flag] = entry;
+      if (residuals.length < 10) continue;
+      model[flag] = { durations: durs, coef: coef.map((c) => pyRound(c, 5)),
+        residuals: residuals.map((r) => pyRound(r, relative ? 4 : 1)).sort((a, b) => a - b),
+        relative, n: rows.length, periods: durs.length };
     }
     return model;
   }
@@ -1236,7 +1389,7 @@
         if (s.kind === "service" && s.driver_change) changeFracs.push(s.race_time / race.scheduled_duration);
         if (s.kind === "service" && s.pit_time) pitTimes.push(s.pit_time);
       }
-      for (const c of stopCosts(race, cls)) {
+      for (const c of race.flags_known ? stopCosts(race, cls) : []) {
         const st = c.stop;
         if (st.kind !== "service" || c.cost_s === null) continue;
         const g = flagGroup(st.flag);
@@ -1418,6 +1571,6 @@
     stopKind, flagGroup, stints, FieldPace, pitStops, driverTimes, cautionPeriods, pitLossByFlag,
     carReport, classSummary, raceOverview, makeRules, RaceContext, carState, driveTimeStatus,
     raceState, cautionOpportunity, raceEvents, evaluateCaution, plan, specFromDict, fitRules, debrief,
-    stopCosts, fitCautionModel, assessCaution, cautionNeighbours,
+    stopCosts, fitCautionModel, assessCaution, stopQueue, queueFeatures, cautionCoverage, ridgeFit,
   };
 });

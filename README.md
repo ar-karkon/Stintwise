@@ -18,8 +18,9 @@ in a second, and explains the answer.
 ## Race day
 
 - **Caution calls.** When an FCY or Safety Car comes out, Stintwise says whether to box,
-  with an honest probability learned from past stops made at the same point of a caution:
-  "BOX BOX: stopping under FCY saves ~86 s (84% of similar stops gained time)", "stay out:
+  with an honest probability learned from past caution stops (how much of the stop the
+  caution will still cover, and the queue behind the car under a Safety Car):
+  "BOX BOX: stopping under FCY saves ~80 s (95% of similar stops gained time)", "stay out:
   pit window not open", "stay out: a driver change now leaves our Bronze 10 min short".
 - **Net order.** The class order once every car has made the stops it still owes, so the
   stop cycle stops hiding who is really ahead.
@@ -47,21 +48,25 @@ in a second, and explains the answer.
 
 ## Measured on real races
 
-A chronological backtest on **56 real races** (Le Mans Cup 2022–2026, ELMS 2023–2026),
-where every race is predicted only from earlier races. Full report:
-[docs/ACCURACY.md](docs/ACCURACY.md).
+A chronological backtest on **100 real races** (Le Mans Cup and ELMS, 2019–2026), where
+every race is predicted only from earlier races. All 13 accuracy targets are met. Full
+report: [docs/ACCURACY.md](docs/ACCURACY.md).
 
 | What the pit wall says | Result |
 |---|---:|
-| Class order vs official results (penalised cars excluded) | 99.9% of pairs |
-| Driver-change stops inside the predicted pit window | 96.0% |
+| Class order vs official results (penalised cars excluded) | 99.6% of pairs |
+| Driver-change stops inside the predicted pit window | 95.2% |
 | Minimum drive time | 100% |
-| Cost of a green-flag stop beyond pit-lane time | ±5.0 s median error |
-| "X% of similar stops gained time" under a caution | calibrated (error 0.034) |
-| Caution outcome inside the stated range | 83.9% |
+| Cost of a green-flag stop beyond pit-lane time | ±4.6 s median error |
+| Caution call right when the outcome was clear | 94.1% |
+| What a caution stop gains | ±8.1 s median error |
+| "X% of similar stops gained time" under a caution | calibrated (error 0.029) |
+| Who is ahead after the stop cycle (one car stopped, one not) | 80.2% (timing screen 72.9%) |
 
-What timing data cannot know is stated, not hidden: queue position behind the Safety
-Car, post-race penalties, the first race of a new length. [Case study: the 2026 season](docs/CASE_STUDY_LMC_2026.md).
+What timing data cannot know is stated, not hidden: a Safety Car queue that has not formed
+yet, post-race penalties, the first race of a new length. Caution calls are scored mostly on
+ELMS: in Le Mans Cup the whole field usually stops under the same caution, which leaves
+nobody to compare with. [Case study: the 2026 season](docs/CASE_STUDY_LMC_2026.md).
 
 ## After the race
 
@@ -89,9 +94,11 @@ stintwise serve            # http://127.0.0.1:8000/pitwall/  (planner at /, API 
 ```bash
 # Official timing and results of whole seasons (kept local, never committed)
 python scripts/fetch_alkamel.py lemanscup 2025 2026
+python scripts/fetch_alkamel.py elms 2021 2022 2023 2024 2025 2026   # caution history
 
 # Learn rules from earlier rounds, then replay a race as the pit wall saw it
-stintwise fit data/races/lmc-2025-*.csv data/races/lmc-2026-r[1245]-*.csv --class "LMP3 Pro/Am" --length 2h > rules.json
+stintwise fit data/races/lmc-2025-*.csv data/races/lmc-2026-r[1245]-*.csv --class "LMP3 Pro/Am" --length 2h \
+    --caution-from data/races/*-202[1-5]-*.csv data/races/*-2026-r[1-5]-*.csv > rules.json
 stintwise events  data/races/lmc-2026-r6-autodromo-do-algarve.csv --class "LMP3 Pro/Am" --car 34 --rules rules.json --only-focus
 stintwise replay  data/races/lmc-2026-r6-autodromo-do-algarve.csv --class "LMP3 Pro/Am" --car 34 --rules rules.json --at 55m
 stintwise debrief data/races/lmc-2026-r6-autodromo-do-algarve.csv --car 34

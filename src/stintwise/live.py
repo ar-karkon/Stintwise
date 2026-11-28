@@ -368,7 +368,7 @@ def caution_opportunity(ctx: RaceContext, state: dict, flag: str, t: float) -> d
     stops at the same point of earlier cautions. Without one: the measured or learned
     cost of a caution stop against a green stop.
     """
-    from .caution_model import assess
+    from .caution_model import assess, queue_features, race_crossings, typical_green_lap
 
     rules = ctx.rules
     green_loss = ctx.service_loss(t, "GF")
@@ -381,7 +381,13 @@ def caution_opportunity(ctx: RaceContext, state: dict, flag: str, t: float) -> d
     # the car reaches pit entry at about its next line crossing
     arrival = max(t, (state.get("last_elapsed") or t) + (lap_now or 0.0))
     entry = (rules.caution_model or {}).get(flag)
-    assessed = assess(entry, arrival - start, pit) if entry and pit else None
+    assessed = None
+    if entry and pit:
+        q_len, q_pos = (None, None)
+        if state.get("last_elapsed") is not None:
+            q_len, q_pos = queue_features(race_crossings(ctx.race), state["last_elapsed"], t,
+                                          typical_green_lap(ctx.race, t))
+        assessed = assess(entry, arrival - start, pit, q_len, q_pos, flag=flag)
     p_gain = None
     gain_range = None
     gain_middle = None
@@ -391,8 +397,8 @@ def caution_opportunity(ctx: RaceContext, state: dict, flag: str, t: float) -> d
         gain_range = assessed["range_s"]
         gain_middle = assessed["middle_s"]
         caution_loss = None if green_loss is None else green_loss - gain
-        basis = (f"{assessed['n']} stops made {_mins(arrival - start)} into earlier "
-                 f"{flag} periods")
+        basis = (f"{assessed['n']} earlier {flag} stops; this {flag} expected to cover "
+                 f"{assessed['coverage'] * 100:.0f}% of the stop")
     else:
         observed = ctx.service_loss(t, flag)
         learned = (rules.caution_loss_s or {}).get(flag)
@@ -410,6 +416,10 @@ def caution_opportunity(ctx: RaceContext, state: dict, flag: str, t: float) -> d
         gain = None if green_loss is None or caution_loss is None else green_loss - caution_loss
     remaining = state.get("remaining_service", 0)
     notes = []
+    if assessed and assessed.get("spread_queue"):
+        # Few past stops were made before the queue formed (6 in 2021-2026), and their
+        # outcome depended on where the queue formed: say so rather than trust the range.
+        notes.append("field still spread out behind the Safety Car: less certain")
     if rules.window_open_s is not None and t < rules.window_open_s:
         notes.append(f"pit window opens at {_clock(rules.window_open_s)}")
     if rules.window_close_s is not None and t > rules.window_close_s:
@@ -445,10 +455,6 @@ def caution_opportunity(ctx: RaceContext, state: dict, flag: str, t: float) -> d
             "gain_middle_s": list(gain_middle) if gain_middle else None,
             "green_loss_s": green_loss, "caution_loss_s": caution_loss, "basis": basis,
             "remaining_service": remaining, "notes": notes}
-
-
-def _mins(seconds: float) -> str:
-    return f"{max(0.0, seconds) / 60:.0f} min"
 
 
 def _clock(seconds: float) -> str:

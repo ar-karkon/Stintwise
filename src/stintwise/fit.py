@@ -38,19 +38,30 @@ def _same_length(races: list[Race], duration: float | None) -> list[Race]:
 
 
 def fit_caution_model(races: list[Race], green_extra: float = 5.5) -> dict:
-    """Past stops under FCY / Safety Car: how long into the caution they were made and
-    what share of the pit-lane time they saved against staying out for a green stop.
+    """Learn the caution-stop model of :mod:`stintwise.caution_model` from past races.
 
-    Pooled over every class (the whole field runs at the same speed under a caution).
-    Repairs (pit-lane time over 1.3 x the race's median service stop) are left out.
-    The live call uses the stops made at a similar point of a caution (see
-    :mod:`stintwise.caution_model`).
+    Every measured service stop under FCY or Safety Car (pooled over every class: the
+    whole field runs at the same speed under a caution) gives one example: what it
+    gained against cars that stayed out, the caution's elapsed time, the queue at the
+    car's last crossing and its pit-lane time. Repairs (pit-lane time over 1.3 x the
+    race's median service stop) are left out.
     """
+    from .caution_model import (
+        MIN_SAMPLES,
+        RELATIVE_ERRORS,
+        features,
+        predict,
+        ridge_fit,
+        stop_queue,
+        typical_green_lap,
+    )
     from .costs import stop_costs
 
-    samples: dict[str, list[list[float]]] = {}
+    samples: dict[str, list[list]] = {}
     durations: dict[str, list[float]] = {}
     for race_no, race in enumerate(races):
+        if not race.flags_known:
+            continue
         periods = caution_periods(race)
         for p in periods:
             durations.setdefault(p["flag"], []).append(p["duration"])
@@ -59,6 +70,7 @@ def fit_caution_model(races: list[Race], green_extra: float = 5.5) -> dict:
         if not normal:
             continue
         limit = 1.3 * median(normal)
+        typical = typical_green_lap(race)
         for c in costs:
             st = c.stop
             g = flag_group(st.flag)
@@ -67,29 +79,35 @@ def fit_caution_model(races: list[Race], green_extra: float = 5.5) -> dict:
                 continue
             p = next((p for p in periods if p["start"] - 1 <= st.race_time <= p["end"] + 30), None)
             if p:
-                gain_frac = (green_extra - (c.cost_s - st.pit_time)) / st.pit_time
-                samples.setdefault(g, []).append([round(st.race_time - p["start"], 1),
-                                                  round(gain_frac, 3), race_no])
-    from .caution_model import neighbours
-
+                q_len, q_pos = stop_queue(race, st.car, st.in_lap, st.race_time, typical)
+                samples.setdefault(g, []).append([
+                    st.race_time - p["start"], green_extra - (c.cost_s - st.pit_time),
+                    q_len, q_pos, st.pit_time, race_no])
     model = {}
     for flag, rows in samples.items():
-        if len(rows) < 5:
+        durs = sorted(round(d, 1) for d in durations.get(flag, []))
+        if len(rows) < MIN_SAMPLES or len(durs) < 5:
             continue
-        # Conformal range: how far the estimate was from the outcome on races it had
-        # not seen (leave one race out).
+
+        def xs(rs, flag=flag, durs=durs):
+            return [features(flag, durs, r[0], r[4], r[2], r[3]) for r in rs]
+
+        coef = ridge_fit(xs(rows), [r[1] for r in rows])
+        relative = flag in RELATIVE_ERRORS
         residuals = []
-        for row in rows:
-            others = {"samples": [r for r in rows if r[2] != row[2]]}
-            near = [r[1] for r in neighbours(others, row[0])]
-            if len(near) >= 5:
-                residuals.append(abs(row[1] - median(near)))
-        entry = {"samples": sorted([r[0], r[1]] for r in rows),
-                 "periods": len(durations.get(flag, []))}
-        if len(residuals) >= 10:
-            entry["residual_q80"] = round(_quantile(residuals, 0.8), 3)
-            entry["residual_q90"] = round(_quantile(residuals, 0.9), 3)
-        model[flag] = entry
+        for race_no in sorted({r[5] for r in rows}):
+            train = [r for r in rows if r[5] != race_no]
+            test = [r for r in rows if r[5] == race_no]
+            if len(train) < 10:
+                continue
+            c_out = ridge_fit(xs(train), [r[1] for r in train])
+            residuals += [(r[1] - predict(c_out, x)) / (r[4] if relative else 1.0)
+                          for r, x in zip(test, xs(test), strict=True)]
+        if len(residuals) < 10:
+            continue
+        model[flag] = {"durations": durs, "coef": [round(c, 5) for c in coef],
+                       "residuals": sorted(round(r, 4 if relative else 1) for r in residuals),
+                       "relative": relative, "n": len(rows), "periods": len(durs)}
     return model
 
 
@@ -139,7 +157,7 @@ def fit_rules(races: list[Race], car_class: str, duration: float | None = None,
                 change_fracs.append(s.race_time / race.scheduled_duration)
             if s.kind == "service" and s.pit_time:
                 pit_times.append(s.pit_time)
-        for c in stop_costs(race, car_class):
+        for c in stop_costs(race, car_class) if race.flags_known else []:
             st = c.stop
             if st.kind != "service" or c.cost_s is None:
                 continue

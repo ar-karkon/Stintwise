@@ -385,7 +385,7 @@ details.rules summary { cursor: pointer; padding: 10px 14px; font-weight: 500; }
     set("r-min", r.min_drive_s ? Math.round(r.min_drive_s / 60) : null);
     const cm = r.caution_model || {};
     $("caution-basis").textContent = Object.keys(cm).length
-      ? `Caution calls learned from ${(cm.SC && cm.SC.samples.length) || 0} Safety Car and ${(cm.FCY && cm.FCY.samples.length) || 0} FCY stops in earlier races.`
+      ? `Caution calls learned from ${(cm.SC && cm.SC.n) || 0} Safety Car and ${(cm.FCY && cm.FCY.n) || 0} FCY stops in earlier races.`
       : "No caution history: caution calls fall back to a simple estimate.";
     set("r-stint", r.max_stint_laps);
     set("r-dur", r.duration_s ? Math.round(r.duration_s / 60) : null);
@@ -518,7 +518,8 @@ details.rules summary { cursor: pointer; padding: 10px 14px; font-weight: 500; }
     if (lastCall && app.clock - lastCall.t < 900) {
       const d = lastCall.data || {};
       const sign = (x) => (x >= 0 ? "+" : "") + Math.round(x);
-      const detail = d.gain_middle_s ? `Typical gain ${sign(d.gain_s)} s; the middle half of similar stops gained ${sign(d.gain_middle_s[0])} to ${sign(d.gain_middle_s[1])} s. Based on ${esc(d.basis)}.`
+      const spread = d.gain_range_s ? `, 9 in 10 ${sign(d.gain_range_s[0])} to ${sign(d.gain_range_s[1])} s` : "";
+      const detail = d.gain_middle_s ? `Estimate ${sign(d.gain_s)} s. Similar stops: half gained ${sign(d.gain_middle_s[0])} to ${sign(d.gain_middle_s[1])} s${spread}. Based on ${esc(d.basis)}.`
         : (d.basis ? `Based on ${esc(d.basis)}.` : "");
       call = `<div class="status ${lastCall.severity === "urgent" ? "urgent" : "warn"}">${clock(lastCall.t)} · ${esc(lastCall.text)}${detail ? `<br><span class="sub">${detail}</span>` : ""}</div>`;
     }
