@@ -4,7 +4,7 @@
 ELMS and Asian Le Mans Series (LMP3, LMP2, GT3), and works with any championship timed
 by Al Kamel (WEC, IMSA).
 
-[![CI](https://github.com/ar-karkon/F1/actions/workflows/ci.yml/badge.svg)](https://github.com/ar-karkon/F1/actions/workflows/ci.yml)
+[![CI](https://github.com/ar-karkon/Stintwise/actions/workflows/ci.yml/badge.svg)](https://github.com/ar-karkon/Stintwise/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 
 ![Stintwise pit wall](docs/img/pitwall.png)
@@ -84,7 +84,7 @@ was still owed: a one-page answer to "where did the time go?".
 ## Quick start
 
 ```bash
-git clone https://github.com/ar-karkon/F1.git stintwise && cd stintwise
+git clone https://github.com/ar-karkon/Stintwise.git stintwise && cd stintwise
 python -m venv .venv && source .venv/bin/activate
 pip install -e ".[dev]"
 
