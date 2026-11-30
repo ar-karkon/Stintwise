@@ -65,6 +65,15 @@ def pitwall_presets() -> FileResponse:
     return FileResponse(STATIC / "presets.json", media_type="application/json")
 
 
+@app.get("/img/{name}", include_in_schema=False)
+@app.get("/pitwall/img/{name}", include_in_schema=False)
+def brand_image(name: str) -> FileResponse:
+    path = STATIC / "img" / name
+    if "/" in name or "\\" in name or not name.endswith(".png") or not path.is_file():
+        raise HTTPException(404, "Not found")
+    return FileResponse(path, media_type="image/png")
+
+
 @app.get("/pitwall/demo.csv", include_in_schema=False)
 def pitwall_demo() -> PlainTextResponse:
     return PlainTextResponse(store.race_csv(store.SAMPLE_LMC_ID), media_type="text/csv")

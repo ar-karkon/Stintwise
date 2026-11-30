@@ -3,79 +3,111 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Stintwise</title>
+<title>Stintwise Planner</title>
+<link rel="icon" type="image/png" href="/img/stintwise-mark-64.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Exo+2:ital,wght@0,600;0,700;1,700;1,800;1,900&family=JetBrains+Mono:wght@400;500;600&family=Montserrat:ital,wght@0,400;0,500;0,600;1,500&display=swap">
 <style>
+/* Layout: the same Stintwise livery as the pit wall: a carbon gantry with the logo and three
+   slanted tabs (planner, caution call, race analysis), then set-up on the left, results right. */
 :root {
-  --bg: #0d1117; --panel: #161b22; --line: #2b323c; --text: #e6edf3; --muted: #8b949e;
-  --accent: #f5a524; --good: #3fb950; --bad: #f85149; --fcy: #e3b341; --sc: #f0883e;
-  --d0: #58a6ff; --d1: #bc8cff; --d2: #3fb950; --d3: #f778ba;
+  --bg: #05070b; --panel: #0b0e14; --panel-2: #121621; --panel-3: #1a1f2c; --line: #1c212c; --line-2: #2b3140;
+  --text: #f3f4f6; --grey: #c9ccd2; --muted: #8d94a1;
+  --accent: #e8081f; --accent-hot: #ff2238; --amber: #f8981a;
+  --good: #2ed37d; --bad: #ff5466; --fcy: #ffd23f; --sc: #f8981a;
+  --good-bg: #092316; --fcy-bg: #282107; --sc-bg: #2a1806; --used-bg: #1a1f2c;
+  --d0: #f3f4f6; --d1: #e8081f; --d2: #9aa3b2; --d3: #2ed37d;
+  --on-bright: #05070b;
+  --font-display: "Exo 2", "Saira", "Arial Narrow", sans-serif;
+  --font-body: "Montserrat", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-data: "JetBrains Mono", ui-monospace, Menlo, monospace;
+  --slant: 9px;
+  color-scheme: dark;
 }
 * { box-sizing: border-box; }
-body { margin: 0; background: var(--bg); color: var(--text);
-  font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
-header { display: flex; align-items: center; gap: 24px; padding: 14px 20px;
-  border-bottom: 1px solid var(--line); flex-wrap: wrap; }
-header h1 { margin: 0; font-size: 18px; letter-spacing: .5px; }
-header h1 span { color: var(--accent); }
+body { margin: 0; background: var(--bg); color: var(--text); font: 13.5px/1.5 var(--font-body);
+  background-image: radial-gradient(120% 60% at 50% -10%, rgba(232, 8, 31, .09), transparent 60%),
+    repeating-linear-gradient(45deg, rgba(255, 255, 255, .012) 0 2px, transparent 2px 5px); }
+:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+header { position: relative; display: flex; align-items: center; gap: 22px; padding: 14px 20px 16px; flex-wrap: wrap;
+  background: linear-gradient(180deg, #080a10, #05070b); }
+header::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 2px;
+  background: linear-gradient(90deg, transparent, var(--accent) 18%, var(--accent) 82%, transparent); box-shadow: 0 0 22px 2px rgba(232, 8, 31, .45); }
+header h1 { margin: 0; line-height: 0; }
+header h1 img { height: 44px; width: auto; }
 nav { display: flex; gap: 4px; flex-wrap: wrap; }
-nav button { background: none; border: 1px solid transparent; color: var(--muted);
-  padding: 6px 12px; border-radius: 6px; cursor: pointer; font: inherit; }
-nav button.active { color: var(--text); border-color: var(--line); background: var(--panel); }
-main { padding: 20px; max-width: 1280px; margin: 0 auto; }
+nav button, .gotopw { border: 0; background: var(--panel-2); color: var(--grey); padding: 8px 20px; cursor: pointer;
+  font: italic 700 13px var(--font-display); letter-spacing: .08em; text-transform: uppercase; text-decoration: none;
+  clip-path: polygon(var(--slant) 0, 100% 0, calc(100% - var(--slant)) 100%, 0 100%); }
+nav button:hover { background: var(--panel-3); color: var(--text); }
+nav button.active { background: var(--text); color: var(--on-bright); }
+.gotopw { margin-left: auto; background: var(--accent); color: var(--text); }
+.gotopw:hover { background: var(--accent-hot); }
+nav button:focus-visible, .gotopw:focus-visible, button.primary:focus-visible { clip-path: none; }
+header .api { font-size: 12px; color: var(--muted); }
+header .api a { color: var(--muted); }
+main { padding: 22px 20px 32px; max-width: 1320px; margin: 0 auto; }
 section { display: none; } section.active { display: block; }
-.grid { display: grid; grid-template-columns: 340px 1fr; gap: 20px; }
+.grid { display: grid; grid-template-columns: 350px 1fr; gap: 18px; }
 .grid > * { min-width: 0; }
 .grid.two { grid-template-columns: 1fr 1fr; }
-@media (max-width: 900px) { .grid, .grid.two { grid-template-columns: 1fr; } main { padding: 16px; } }
-.card { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 16px; }
-.card h2 { margin: 0 0 12px; font-size: 14px; text-transform: uppercase; letter-spacing: .6px;
-  color: var(--muted); }
-label { display: flex; justify-content: space-between; align-items: center; gap: 8px;
-  margin: 6px 0; color: var(--muted); font-size: 13px; }
-input, select { background: var(--bg); color: var(--text); border: 1px solid var(--line);
-  border-radius: 5px; padding: 5px 7px; font: inherit; width: 120px; }
-input[type=checkbox] { width: auto; }
+@media (max-width: 900px) { .grid, .grid.two { grid-template-columns: 1fr; } main { padding: 16px; } .gotopw { margin-left: 0; } }
+.card { position: relative; background: linear-gradient(180deg, #0d1118, var(--panel) 120px); border: 1px solid var(--line); padding: 16px; }
+.card::before { content: ""; position: absolute; top: -1px; left: -1px; width: 46px; height: 2px; background: var(--accent); }
+.card h2 { margin: 0 0 12px; font: italic 800 15px var(--font-display); text-transform: uppercase; letter-spacing: .1em; color: var(--text); }
+label { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: 7px 0; color: var(--grey); font-size: 12.5px; }
+input, select { background: var(--panel-2); color: var(--text); border: 1px solid var(--line-2); border-radius: 2px; padding: 6px 8px; font: inherit; width: 120px; }
+input:focus, select:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+input[type=checkbox] { width: auto; accent-color: var(--accent); }
 select.wide { width: 100%; }
-fieldset { border: 1px solid var(--line); border-radius: 6px; margin: 10px 0; padding: 6px 10px; }
-legend { color: var(--muted); font-size: 12px; padding: 0 4px; }
+fieldset { border: 1px solid var(--line); margin: 12px 0; padding: 6px 12px 8px; }
+legend { color: var(--muted); font: italic 700 11px var(--font-display); letter-spacing: .12em; text-transform: uppercase; padding: 0 6px; }
 .drv { display: grid; grid-template-columns: 1.3fr 1fr 1fr 1fr; gap: 4px; margin: 4px 0; }
 .drv input { width: 100%; }
 .drv.head { color: var(--muted); font-size: 11px; }
-button.primary { background: var(--accent); color: #111; border: 0; border-radius: 6px;
-  padding: 8px 14px; font-weight: 600; cursor: pointer; width: 100%; margin-top: 10px; }
-.kpis { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; }
-.kpi { background: var(--panel); border: 1px solid var(--line); border-radius: 8px;
-  padding: 10px 14px; min-width: 140px; }
-.kpi b { display: block; font-size: 20px; } .kpi span { color: var(--muted); font-size: 12px; }
+button.primary { background: var(--accent); color: var(--text); border: 0; padding: 10px 14px; cursor: pointer; width: 100%; margin-top: 12px;
+  font: italic 800 14px var(--font-display); letter-spacing: .1em; text-transform: uppercase;
+  clip-path: polygon(var(--slant) 0, 100% 0, calc(100% - var(--slant)) 100%, 0 100%); }
+button.primary:hover { background: var(--accent-hot); }
+.kpis { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 18px; }
+.kpi { background: var(--panel); border: 1px solid var(--line); border-top: 2px solid var(--accent); padding: 10px 16px; min-width: 150px; }
+.kpi b { display: block; font: italic 800 24px var(--font-display); } .kpi span { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .08em; }
 table { width: 100%; border-collapse: collapse; font-size: 13px; }
-th, td { padding: 5px 8px; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap; }
+th, td { padding: 6px 9px; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap; }
+td { font-variant-numeric: tabular-nums; }
 th:first-child, td:first-child, .l { text-align: left; }
-th { color: var(--muted); font-weight: 500; }
-tr.click { cursor: pointer; } tr.click:hover, tr.sel { background: #1f2630; }
-.tag { display: inline-block; padding: 1px 6px; border-radius: 4px; font-size: 11px; }
-.tag.new { background: #23381f; color: var(--good); } .tag.used { background: #2b2b2b; color: var(--muted); }
-.tag.FCY { background: #3a3013; color: var(--fcy); } .tag.SC { background: #3d2410; color: var(--sc); }
-.tag.GREEN { background: #1b3022; color: var(--good); }
-.verdict { font-size: 20px; font-weight: 600; margin: 6px 0 12px; }
-.verdict.pit { color: var(--good); } .verdict.stay { color: var(--accent); }
+th { color: var(--muted); font-weight: 600; font-size: 10.5px; text-transform: uppercase; letter-spacing: .1em; border-bottom-color: var(--line-2); }
+tr.click { cursor: pointer; } tr.click:hover, tr.sel { background: var(--panel-2); }
+tr.sel td:first-child { box-shadow: inset 4px 0 0 var(--accent); }
+.tag { display: inline-block; padding: 2px 9px; font-size: 10.5px; font-weight: 700; letter-spacing: .06em; clip-path: polygon(5px 0, 100% 0, calc(100% - 5px) 100%, 0 100%); }
+.tag.new { background: var(--good-bg); color: var(--good); } .tag.used { background: var(--used-bg); color: var(--muted); }
+.tag.FCY { background: var(--fcy); color: var(--on-bright); } .tag.SC { background: var(--sc); color: var(--on-bright); }
+.tag.GREEN { background: var(--good); color: var(--on-bright); }
+.verdict { font: italic 800 24px var(--font-display); margin: 6px 0 12px; text-transform: uppercase; letter-spacing: .02em; }
+.verdict.pit { color: var(--good); } .verdict.stay { color: var(--amber); }
 .muted { color: var(--muted); } .err { color: var(--bad); }
 .scroll { overflow-x: auto; }
 svg text { fill: var(--muted); font-size: 11px; }
 .note { font-size: 12px; color: var(--muted); margin-top: 10px; }
-.stack > * + * { margin-top: 16px; }
-.legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12px; color: var(--muted); margin-top: 6px; }
-.legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; }
+.stack > * + * { margin-top: 18px; }
+.legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12px; color: var(--muted); margin-top: 8px; }
+.legend i { display: inline-block; width: 10px; height: 10px; margin-right: 5px; transform: skewX(-15deg); }
+.foot { max-width: 1320px; margin: 0 auto; padding: 16px 20px 28px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px; border-top: 1px solid var(--line); color: var(--muted); font-size: 12px; }
+.foot img { width: 28px; height: 28px; }
+.foot .motto { font-style: italic; font-weight: 500; color: var(--grey); }
 </style>
 </head>
 <body>
 <header>
-  <h1>STINT<span>WISE</span></h1>
+  <h1><img src="/img/stintwise-logo.png" alt="Stintwise" width="153" height="44"></h1>
   <nav>
     <button data-tab="planner" class="active">Stint planner</button>
     <button data-tab="caution">Caution pit call</button>
     <button data-tab="analysis">Race analysis</button>
   </nav>
-  <span class="muted" style="margin-left:auto;font-size:12px">Endurance strategy toolkit · <a href="/docs" style="color:var(--muted)">API</a></span>
+  <a class="gotopw" href="/pitwall/">Open the pit wall</a>
+  <span class="api"><a href="/docs">API</a></span>
 </header>
 <main>
 
@@ -174,6 +206,11 @@ svg text { fill: var(--muted); font-size: 11px; }
   </div>
 </section>
 </main>
+<footer class="foot">
+  <img src="/img/stintwise-mark-64.png" alt="" width="28" height="28">
+  <span class="motto">Strategy. Timing. Insight.</span>
+  <span>Not affiliated with any championship, team or timing provider.</span>
+</footer>
 
 <script>
 const $ = (id) => document.getElementById(id);
@@ -252,7 +289,7 @@ function timelineSVG(stints, stops, total, colorOf, cautions) {
     s += `<rect x="${x(st.start)}" y="${y}" width="${Math.max(1, x(st.end) - x(st.start))}" height="30" rx="3"
       fill="${colorOf(st.driver)}" opacity=".85"><title>${esc(st.driver)} · ${st.laps} laps · ${hms(st.start)}–${hms(st.end)}</title></rect>`;
     if (st.new_tyres !== undefined)
-      s += `<text x="${(x(st.start)+x(st.end))/2}" y="${y+19}" text-anchor="middle" style="fill:#0d1117;font-weight:600">${st.new_tyres ? "N" : "U"}${st.tyre_set}</text>`;
+      s += `<text x="${(x(st.start)+x(st.end))/2}" y="${y+19}" text-anchor="middle" style="fill:var(--on-bright);font-weight:600">${st.new_tyres ? "N" : "U"}${st.tyre_set}</text>`;
   });
   s += "</svg>"; return s;
 }

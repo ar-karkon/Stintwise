@@ -14,8 +14,13 @@ def client(tmp_path, monkeypatch):
 
 
 def test_dashboard_and_health(client):
-    assert "STINT" in client.get("/").text
+    assert 'alt="Stintwise"' in client.get("/").text
     assert client.get("/api/health").json()["status"] == "ok"
+    for path in ("/img/stintwise-logo.png", "/pitwall/img/stintwise-mark-64.png"):
+        r = client.get(path)
+        assert r.status_code == 200 and r.headers["content-type"] == "image/png"
+    assert client.get("/img/..%2Fengine.js").status_code == 404
+    assert client.get("/img/nope.png").status_code == 404
 
 
 def test_plan_and_errors(client):

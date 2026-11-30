@@ -1,3 +1,5 @@
+![Stintwise: strategy, timing, insight](docs/img/banner.jpg)
+
 # Stintwise
 
 **An AI pit wall for endurance racing teams.** Built first for the Michelin Le Mans Cup,
