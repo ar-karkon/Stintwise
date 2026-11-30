@@ -5,7 +5,7 @@ import argparse
 import json
 import sys
 
-from . import analysis
+from . import __version__, analysis
 from .caution import CautionCall, evaluate
 from .debrief import debrief, to_markdown
 from .fit import fit_rules, fit_spec
@@ -214,6 +214,7 @@ def _fit(args: argparse.Namespace) -> int:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="stintwise", description=__doc__)
+    parser.add_argument("--version", action="version", version=f"stintwise {__version__}")
     sub = parser.add_subparsers(dest="cmd", required=True)
 
     p = sub.add_parser("plan", help="optimise a stint / driver / tyre plan")

@@ -4,13 +4,30 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "stintwise"
-version = "0.1.0"
-description = "Endurance race strategy toolkit for WEC-style racing: stint planning, caution pit calls and timing-data analysis"
+version = "0.2.0"
+description = "AI pit wall for endurance racing teams: caution calls, net order and drive-time watch from official Al Kamel timing"
 readme = "README.md"
 requires-python = ">=3.10"
 license = "MIT"
 license-files = ["LICENSE"]
 authors = [{ name = "Stintwise contributors" }]
+keywords = ["motorsport", "endurance racing", "race strategy", "pit wall", "WEC", "ELMS",
+            "Le Mans Cup", "Al Kamel", "timing", "Claude", "MCP"]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Environment :: Web Environment",
+  "Framework :: FastAPI",
+  "Intended Audience :: End Users/Desktop",
+  "Intended Audience :: Science/Research",
+  "Operating System :: OS Independent",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Topic :: Scientific/Engineering",
+  "Topic :: Scientific/Engineering :: Information Analysis",
+]
 dependencies = [
   "fastapi>=0.110,<1.0",
   "pydantic>=2.6,<3",
@@ -22,10 +39,12 @@ mcp = ["mcp>=1.10,<2"]
 dev = ["httpx>=0.27,<1", "pytest>=8,<10", "ruff>=0.6,<1", "mcp>=1.10,<2"]
 
 [project.urls]
-Homepage = "https://github.com/ar-karkon/stintwise"
-Repository = "https://github.com/ar-karkon/stintwise"
-Issues = "https://github.com/ar-karkon/stintwise/issues"
-Documentation = "https://github.com/ar-karkon/stintwise/tree/main/docs"
+Homepage = "https://github.com/ar-karkon/Stintwise"
+"Live demo" = "https://ar-karkon.github.io/Stintwise/"
+Repository = "https://github.com/ar-karkon/Stintwise"
+Issues = "https://github.com/ar-karkon/Stintwise/issues"
+Documentation = "https://github.com/ar-karkon/Stintwise/tree/main/docs"
+Changelog = "https://github.com/ar-karkon/Stintwise/blob/main/CHANGELOG.md"
 
 [project.scripts]
 stintwise = "stintwise.cli:main"

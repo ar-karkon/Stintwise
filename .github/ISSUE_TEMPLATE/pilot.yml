@@ -1,0 +1,33 @@
+name: Run Stintwise at a race weekend
+description: For teams that want Stintwise on their pit wall
+title: "[Pilot] "
+labels: ["pilot"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for your interest. Tell us about your programme and we will set Stintwise up
+        for your class, your drivers and your series' rules. Only share what you are happy to
+        make public; we can continue by email afterwards.
+  - type: input
+    id: series
+    attributes:
+      label: Series and class
+      placeholder: "Michelin Le Mans Cup, LMP3 Pro/Am"
+    validations:
+      required: true
+  - type: input
+    id: weekend
+    attributes:
+      label: Race weekend
+      placeholder: "Round 3, Spa, May 2027"
+  - type: textarea
+    id: calls
+    attributes:
+      label: The calls you want help with
+      description: Caution calls, net order, drive-time watch, debriefs, stint planning...
+  - type: textarea
+    id: setup
+    attributes:
+      label: How the pit wall works today
+      description: Timing screen, spreadsheets, tools you already use.

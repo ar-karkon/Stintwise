@@ -10,6 +10,7 @@
 - [x] Accuracy benchmark on 100 real races (2019–2026), all 13 targets met ([ACCURACY.md](ACCURACY.md))
 - [x] Official classification: minimum drive time, driver categories, penalty check
 - [x] Calibrated caution calls, conformal ranges, number check on AI answers
+- [x] Releases: Python package, Docker image (ghcr.io), live demo on GitHub Pages
 - [ ] Live mode: read the championship's live timing feed during a race weekend
 - [ ] Opponent stop prediction from each rival's earlier stints and the window
 - [ ] Rolling drive-time windows and driver categories from the Sporting Regulations

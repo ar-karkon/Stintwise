@@ -1,0 +1,33 @@
+name: Bug report
+description: Something gave a wrong number, crashed or looked broken
+labels: ["bug"]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you saw, and what you expected instead.
+    validations:
+      required: true
+  - type: textarea
+    id: how
+    attributes:
+      label: How to reproduce
+      description: The command or page, the race file (series, year, round; please do not attach timing files), the class, car and race time.
+      placeholder: |
+        stintwise events data/races/lmc-2026-r6-autodromo-do-algarve.csv --class "LMP3 Pro/Am" --car 34
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: Output of `stintwise --version`
+      placeholder: stintwise 0.2.0
+    validations:
+      required: true
+  - type: input
+    id: env
+    attributes:
+      label: Where it runs
+      placeholder: "macOS 15, Python 3.12, Chrome / claude.ai / Docker"

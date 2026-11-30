@@ -17,17 +17,20 @@
   <a href="#your-race-engineer"><img alt="Race engineer: Claude" src="https://img.shields.io/badge/race%20engineer-Claude-F3F4F6?style=for-the-badge&labelColor=05070B"></a>
   <br>
   <a href="https://github.com/ar-karkon/Stintwise/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/ar-karkon/Stintwise/ci.yml?style=for-the-badge&labelColor=05070B&label=CI"></a>
+  <a href="https://github.com/ar-karkon/Stintwise/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/ar-karkon/Stintwise?style=for-the-badge&labelColor=05070B&color=E8081F&label=release"></a>
   <img alt="Python 3.10+" src="https://img.shields.io/badge/python-3.10%2B-C9CCD2?style=for-the-badge&labelColor=05070B">
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-8D94A1?style=for-the-badge&labelColor=05070B"></a>
 </p>
 
 <p align="center">
+  <a href="https://ar-karkon.github.io/Stintwise/"><b>▶ Live demo</b></a> ·
   <a href="#lights-out"><b>Install</b></a> ·
   <a href="#race-day"><b>Race day</b></a> ·
   <a href="#telemetry"><b>Accuracy</b></a> ·
   <a href="#your-race-engineer"><b>AI engineer</b></a> ·
   <a href="#how-it-works"><b>How it works</b></a> ·
-  <a href="docs/CASE_STUDY_LMC_2026.md"><b>Case study</b></a>
+  <a href="docs/CASE_STUDY_LMC_2026.md"><b>Case study</b></a> ·
+  <a href="docs/FOR_TEAMS.md"><b>For teams</b></a>
 </p>
 
 <p align="center">
@@ -45,7 +48,11 @@
 
 Small endurance teams run strategy from live timing, a spreadsheet and experience. The
 calls that decide their races come up every weekend. Stintwise makes them from the
-official timing, the same file the timing screen is built from.
+official timing.
+
+> **Today** Stintwise replays any race second by second from the official timing files,
+> making the calls the pit wall would have made with what was known at that second. **Next**:
+> reading the live timing feed during a race, which is what a pilot weekend with a team is for.
 
 <table>
   <tr>
@@ -201,9 +208,19 @@ races. [Method and limits](docs/METHOD.md)
   <img src="docs/brand/lights-out.svg" alt="Start lights: five red lights, then lights out" width="100%">
 </p>
 
-**1. Install** (Python 3.10 or later)
+**0. Just look.** The [live demo](https://ar-karkon.github.io/Stintwise/) runs the pit wall in
+your browser on a demo race. Nothing to install.
+
+**1. Install.** Pick one.
 
 ```bash
+# Docker: nothing else to install
+docker run --rm -p 8000:8000 ghcr.io/ar-karkon/stintwise
+
+# pip (Python 3.10 or later)
+pip install "stintwise[mcp] @ git+https://github.com/ar-karkon/Stintwise@v0.2.0"
+
+# from source, with the tests and the downloader
 git clone https://github.com/ar-karkon/Stintwise.git stintwise && cd stintwise
 python -m venv .venv && source .venv/bin/activate
 pip install -e ".[dev]"
@@ -214,6 +231,9 @@ pip install -e ".[dev]"
 ```bash
 stintwise serve        # pit wall: http://127.0.0.1:8000/pitwall/   planner: /   API: /docs
 ```
+
+With Docker, open the same address; timing files go in a folder mounted at `/data`
+(`-v "$PWD/data/races:/data"`).
 
 **3. Load real timing.** Whole seasons of official timing and results from the Al Kamel
 results sites. The files stay on your machine and are never committed.
@@ -262,8 +282,9 @@ The README art is rendered from [docs/art](docs/art). [Roadmap](docs/ROADMAP.md)
 ## Run it on your next race weekend
 
 Stintwise is looking for a Le Mans Cup or ELMS team to run it on the pit wall at a race
-weekend. [Open an issue](https://github.com/ar-karkon/Stintwise/issues)
-to set it up for your class, your drivers and your series' rules.
+weekend. Read [the one-page brief for teams](docs/FOR_TEAMS.md), then
+[ask for a pilot](https://github.com/ar-karkon/Stintwise/issues/new?template=pilot.yml) to set
+it up for your class, your drivers and your series' rules.
 
 <p align="center">
   <img src="src/stintwise/static/img/stintwise-mark-192.png" alt="Stintwise" width="64"><br>

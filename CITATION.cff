@@ -1,0 +1,23 @@
+cff-version: 1.2.0
+message: "If you use Stintwise in research or a report, please cite it."
+title: "Stintwise: an AI pit wall for endurance racing teams"
+type: software
+authors:
+  - name: "Stintwise contributors"
+version: 0.2.0
+date-released: 2026-11-30
+license: MIT
+repository-code: "https://github.com/ar-karkon/Stintwise"
+url: "https://ar-karkon.github.io/Stintwise/"
+keywords:
+  - motorsport
+  - endurance racing
+  - race strategy
+  - pit stop
+  - safety car
+  - timing data
+abstract: >-
+  Stintwise reads official Al Kamel timing and answers the strategy calls of an endurance
+  race: whether to pit under a Full Course Yellow or Safety Car, the class order once every
+  car has made its stops, and whether each driver will reach the minimum drive time.
+  It is measured in a chronological backtest on 100 Le Mans Cup and ELMS races.

@@ -960,7 +960,7 @@ Rules:
       const text = await (await fetch("demo.csv")).text();
       addRace("demo", "Demo · 2h Le Mans Cup-style race (synthetic)", text, true);
     } catch (e) { $("load-msg").textContent = "Demo race missing. Add a timing CSV."; }
-    try {
+    if (location.pathname.startsWith("/pitwall")) try {  // only `stintwise serve` has the API
       const res = await fetch("/api/races");
       if (res.ok && (res.headers.get("content-type") || "").includes("json")) {
         for (const r of await res.json()) {

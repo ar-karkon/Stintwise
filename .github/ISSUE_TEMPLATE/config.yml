@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Accuracy report
+    url: https://github.com/ar-karkon/Stintwise/blob/main/docs/ACCURACY.md
+    about: How every number is measured, and its limits.
+  - name: Live demo
+    url: https://ar-karkon.github.io/Stintwise/
+    about: The pit wall replaying a demo race in your browser.

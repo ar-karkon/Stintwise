@@ -1,0 +1,20 @@
+name: Feature request
+description: A call, number or view the pit wall should have
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: situation
+    attributes:
+      label: The race situation
+      description: When does this come up on the pit wall, and what decision does it feed?
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What Stintwise should show or say
+  - type: textarea
+    id: data
+    attributes:
+      label: Where the data could come from
+      description: Timing columns, official documents, regulations.
