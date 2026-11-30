@@ -197,6 +197,10 @@ races. [Method and limits](docs/METHOD.md)
 
 ## Lights out
 
+<p align="center">
+  <img src="docs/brand/lights-out.svg" alt="Start lights: five red lights, then lights out" width="100%">
+</p>
+
 **1. Install** (Python 3.10 or later)
 
 ```bash
@@ -262,7 +266,7 @@ weekend. [Open an issue](https://github.com/ar-karkon/Stintwise/issues)
 to set it up for your class, your drivers and your series' rules.
 
 <p align="center">
-  <img src="docs/brand/stintwise-icon.png" alt="Stintwise" width="64"><br>
+  <img src="src/stintwise/static/img/stintwise-mark-192.png" alt="Stintwise" width="64"><br>
   <b><i>Strategy. Timing. Insight.</i></b><br>
   <sub>MIT licensed. Not affiliated with any championship, team or timing provider.
   Timing data belongs to the championships and their timing provider and is never redistributed here.</sub>
