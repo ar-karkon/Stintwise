@@ -1,0 +1,43 @@
+<!doctype html><html><head><meta charset="utf-8">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Exo+2:ital,wght@1,700;1,800;1,900&family=JetBrains+Mono:wght@500;600&family=Montserrat:wght@500;600&display=swap">
+<link rel="stylesheet" href="_brand.css">
+<style>
+.board { width: 1200px; padding: 30px 36px 34px; }
+.top { display: flex; align-items: center; justify-content: space-between; gap: 20px; }
+.top .src { font: 600 13px var(--font-data); color: var(--muted); letter-spacing: .04em; text-transform: uppercase; }
+.tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-top: 24px; }
+.tile { position: relative; background: linear-gradient(180deg, #0f131b, var(--panel)); border: 1px solid var(--line); padding: 20px 20px 18px; }
+.tile::before { content: ""; position: absolute; top: -1px; left: -1px; width: 52px; height: 3px; background: var(--red); }
+.big { font: italic 900 60px/1 var(--font-display); letter-spacing: -.01em; }
+.big small { font-size: 30px; font-weight: 800; margin-left: 3px; color: var(--grey); }
+.what { margin-top: 10px; font-size: 14px; line-height: 1.4; color: var(--grey); min-height: 40px; }
+.target { margin-top: 14px; display: flex; align-items: center; justify-content: space-between; font: 500 12px var(--font-data); color: var(--muted); }
+.met { font: italic 800 12px var(--font-display); letter-spacing: .12em; color: var(--carbon); background: var(--green); padding: 3px 12px;
+  clip-path: polygon(6px 0, 100% 0, calc(100% - 6px) 100%, 0 100%); }
+.bottom { display: flex; align-items: center; gap: 22px; margin-top: 26px; }
+.revs { display: flex; gap: 5px; }
+.revs i { width: 26px; height: 16px; background: var(--grey); transform: skewX(-22deg); }
+.revs i:nth-child(n+10) { background: var(--amber); } .revs i:nth-child(n+12) { background: var(--red); }
+.bottom b { font: italic 900 30px var(--font-display); white-space: nowrap; flex: none; }
+.bottom span { color: var(--grey); font-size: 15px; }
+.bottom .end { margin-left: auto; display: flex; gap: 10px; align-items: center; }
+</style></head><body>
+<div class="board" id="art">
+  <div class="top"><div class="eyebrow">Telemetry · measured, not promised</div>
+    <div class="src">Backtest · 100 real races · Le Mans Cup + ELMS 2019–2026</div></div>
+  <div class="tiles">
+    <div class="tile"><div class="big">94.1<small>%</small></div><div class="what">Caution calls right when the outcome was clear</div>
+      <div class="target"><span>target ≥ 85%</span><span class="met">MET</span></div></div>
+    <div class="tile"><div class="big">±8.1<small>s</small></div><div class="what">Error on what a stop under FCY or Safety Car gains</div>
+      <div class="target"><span>target ≤ 30 s</span><span class="met">MET</span></div></div>
+    <div class="tile"><div class="big">99.6<small>%</small></div><div class="what">Class order against the official results</div>
+      <div class="target"><span>target ≥ 99%</span><span class="met">MET</span></div></div>
+    <div class="tile"><div class="big">80.2<small>%</small></div><div class="what">Who is ahead after the stop cycle (timing screen: 72.9%)</div>
+      <div class="target"><span>target ≥ 80%</span><span class="met">MET</span></div></div>
+  </div>
+  <div class="bottom">
+    <div class="revs" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    <b>13 / 13</b><span>accuracy targets met. Every race predicted only from the races before it.</span>
+    <div class="end" aria-hidden="true"><span class="checker"></span><span class="slash"></span></div>
+  </div>
+</div></body></html>

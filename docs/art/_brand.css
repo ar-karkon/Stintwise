@@ -1,0 +1,21 @@
+/* Stintwise livery for README art (rendered by render.js). */
+:root {
+  --carbon: #05070b; --panel: #0b0e14; --panel-2: #121621; --panel-3: #1a1f2c;
+  --line: #1c212c; --line-2: #2b3140; --white: #f3f4f6; --grey: #c9ccd2; --muted: #8d94a1;
+  --red: #e8081f; --amber: #f8981a; --yellow: #ffd23f; --green: #2ed37d;
+  --font-display: "Exo 2", sans-serif; --font-body: "Montserrat", sans-serif; --font-data: "JetBrains Mono", monospace;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: transparent; }
+body { font-family: var(--font-body); color: var(--white); }
+.board { position: relative; overflow: hidden; border-radius: 16px; background: var(--carbon);
+  background-image: radial-gradient(90% 70% at 50% -20%, rgba(232, 8, 31, .16), transparent 60%),
+    repeating-linear-gradient(45deg, rgba(255, 255, 255, .016) 0 2px, transparent 2px 5px);
+  border: 1px solid var(--line-2); }
+.board::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 3px;
+  background: linear-gradient(90deg, transparent, var(--red) 15%, var(--red) 85%, transparent); box-shadow: 0 0 24px 3px rgba(232, 8, 31, .5); }
+.eyebrow { font: italic 800 15px var(--font-display); letter-spacing: .18em; text-transform: uppercase; color: var(--grey); display: flex; align-items: center; gap: 12px; }
+.eyebrow::before { content: ""; width: 22px; height: 5px; background: var(--red); transform: skewX(-30deg); }
+.checker { display: inline-block; width: 64px; height: 14px; transform: skewX(-25deg);
+  background: conic-gradient(var(--white) 25%, transparent 0 50%, var(--white) 0 75%, transparent 0) 0 0 / 14px 14px; opacity: .9; }
+.slash { display: inline-block; width: 40px; height: 14px; background: var(--red); transform: skewX(-25deg); }

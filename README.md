@@ -1,132 +1,269 @@
-![Stintwise: strategy, timing, insight](docs/img/banner.jpg)
+<p align="center">
+  <img src="docs/img/banner.jpg" alt="Stintwise. Strategy. Timing. Insight." width="100%">
+</p>
 
-# Stintwise
+<h1 align="center">The AI pit wall for endurance racing</h1>
 
-**An AI pit wall for endurance racing teams.** Built first for the Michelin Le Mans Cup,
-ELMS and Asian Le Mans Series (LMP3, LMP2, GT3), and works with any championship timed
-by Al Kamel (WEC, IMSA).
+<p align="center">
+  <b>Box now or stay out? Who is really ahead once everybody has stopped?<br>
+  Will our Bronze make the minimum drive time?</b><br>
+  Stintwise answers from official timing in under a second, and shows the evidence.
+</p>
 
-[![CI](https://github.com/ar-karkon/Stintwise/actions/workflows/ci.yml/badge.svg)](https://github.com/ar-karkon/Stintwise/actions/workflows/ci.yml)
-[![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
+<p align="center">
+  <a href="docs/ACCURACY.md"><img alt="Backtest: 100 real races" src="https://img.shields.io/badge/backtest-100%20real%20races-E8081F?style=for-the-badge&labelColor=05070B"></a>
+  <a href="docs/ACCURACY.md"><img alt="Accuracy targets: 13 of 13 met" src="https://img.shields.io/badge/accuracy%20targets-13%20%2F%2013%20met-2ED37D?style=for-the-badge&labelColor=05070B"></a>
+  <a href="#race-day"><img alt="Series: Le Mans Cup and ELMS" src="https://img.shields.io/badge/series-Le%20Mans%20Cup%20%C2%B7%20ELMS-F8981A?style=for-the-badge&labelColor=05070B"></a>
+  <a href="#your-race-engineer"><img alt="Race engineer: Claude" src="https://img.shields.io/badge/race%20engineer-Claude-F3F4F6?style=for-the-badge&labelColor=05070B"></a>
+  <br>
+  <a href="https://github.com/ar-karkon/Stintwise/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/ar-karkon/Stintwise/ci.yml?style=for-the-badge&labelColor=05070B&label=CI"></a>
+  <img alt="Python 3.10+" src="https://img.shields.io/badge/python-3.10%2B-C9CCD2?style=for-the-badge&labelColor=05070B">
+  <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-8D94A1?style=for-the-badge&labelColor=05070B"></a>
+</p>
 
-![Stintwise pit wall](docs/img/pitwall.png)
+<p align="center">
+  <a href="#lights-out"><b>Install</b></a> ·
+  <a href="#race-day"><b>Race day</b></a> ·
+  <a href="#telemetry"><b>Accuracy</b></a> ·
+  <a href="#your-race-engineer"><b>AI engineer</b></a> ·
+  <a href="#how-it-works"><b>How it works</b></a> ·
+  <a href="docs/CASE_STUDY_LMC_2026.md"><b>Case study</b></a>
+</p>
 
-Small endurance teams run strategy from live timing, a spreadsheet and experience. The
-calls that decide their races are the same every weekend: *box now under this Safety
-Car or stay out? Is our Bronze driver going to make the minimum drive time? Who is
-really ahead once everybody has stopped?* Stintwise answers them from official timing,
-in a second, and explains the answer.
+<p align="center">
+  <img src="docs/img/replay.gif" alt="The Stintwise pit wall replaying the 2026 Algarve Le Mans Cup race for car 34: the FCY comes out at 55:02, the pit wall calls BOX BOX, the car stops." width="100%">
+  <br>
+  <sub>Real timing, 2026 Algarve Le Mans Cup, LMP3 Pro/Am car #34. The FCY comes out at 55:02, the pit wall calls BOX BOX, the car boxes.</sub>
+</p>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/img/divider-dark.svg">
+  <img src="docs/img/divider-light.svg" alt="" width="100%">
+</picture>
 
 ## Race day
 
-- **Caution calls.** When an FCY or Safety Car comes out, Stintwise says whether to box,
-  with an honest probability learned from past caution stops (how much of the stop the
-  caution will still cover, and the queue behind the car under a Safety Car):
-  "BOX BOX: stopping under FCY saves ~80 s (95% of similar stops gained time)", "stay out:
-  pit window not open", "stay out: a driver change now leaves our Bronze 10 min short".
-- **Net order.** The class order once every car has made the stops it still owes, so the
-  stop cycle stops hiding who is really ahead.
-- **Drive-time watch.** Driven time per driver against the minimum drive time (read from
-  official results of earlier rounds), and the latest moment the driver change can happen.
-- **Radio feed.** Cautions, rival stops, pace drops and fuel-window warnings for our car.
-- **Rules learned from earlier rounds.** Stops per car, the driver-change window and what
-  a stop costs under green, FCY and Safety Car, inferred from previous races' timing.
+Small endurance teams run strategy from live timing, a spreadsheet and experience. The
+calls that decide their races come up every weekend. Stintwise makes them from the
+official timing, the same file the timing screen is built from.
 
-## Claude as the race engineer, on your own Claude plan
+<table>
+  <tr>
+    <th width="33%">Before the race</th>
+    <th width="34%">Race day</th>
+    <th width="33%">After the flag</th>
+  </tr>
+  <tr valign="top">
+    <td>
+      <b>Rules from earlier rounds.</b> Stops per car, the pit window, the minimum drive time
+      and what a stop costs under green, FCY and Safety Car, learned from the series' own timing.<br><br>
+      <b>Stint planner.</b> Stint lengths, double stints within the tyre allocation and the
+      driver order under minimum and maximum drive times, solved exactly.<br><br>
+      <b>Caution what-if.</b> Pit or stay out, for any lap of a stint.
+    </td>
+    <td>
+      <b>Caution calls.</b> FCY or Safety Car out: box or stay out, with the chance the stop
+      gains time and the range it gains. It says when the window is not open, or when a driver
+      change would leave a driver short of minimum drive time.<br><br>
+      <b>Net order.</b> The class order once every car has made the stops it still owes.<br><br>
+      <b>Drive-time watch.</b> Time per driver against the minimum, and the latest moment the
+      change can happen.<br><br>
+      <b>Radio.</b> Cautions, rival stops, pace drops, window warnings.
+    </td>
+    <td>
+      <b>Debrief.</b> Each driver's clean pace ranked in the class.<br><br>
+      <b>Every stop</b> against the class median stop under the same flag.<br><br>
+      <b>Missed chances.</b> Cautions that came while the stop was still owed, and the time
+      they would have saved.<br><br>
+      One page that answers "where did the time go?".
+    </td>
+  </tr>
+</table>
 
-1. **Pit wall on claude.ai.** The pit wall page runs as a claude.ai artifact. Ask the engineer
-   by typing or by voice ("Should we box under this caution?", or in Persian), and it
-   can read calls aloud. Claude runs on the viewer's own Claude account and calls the
-   engine's functions for every number. The page checks every number in each answer
-   against the engine's data and flags any it cannot trace.
-2. **Claude Desktop / Claude Code.** An MCP server exposes the same tools:
-   ```bash
-   pip install -e ".[mcp]"
-   claude mcp add stintwise -- stintwise mcp          # Claude Code
-   ```
-   For Claude Desktop add `{"command": "stintwise", "args": ["mcp"]}` under
-   `mcpServers` in `claude_desktop_config.json`. Then ask, for example: *"Debrief car 71
-   in data/races/lmc-2026-r6-autodromo-do-algarve.csv"*.
+### Box, box
 
-## Measured on real races
+The radio feed for car #34 in the 2026 Algarve Le Mans Cup race, replayed with rules
+learned only from earlier races. This is the engine's output, unedited:
 
-A chronological backtest on **100 real races** (Le Mans Cup and ELMS, 2019–2026), where
-every race is predicted only from earlier races. All 13 accuracy targets are met. Full
-report: [docs/ACCURACY.md](docs/ACCURACY.md).
+```console
+$ stintwise events data/races/lmc-2026-r6-autodromo-do-algarve.csv --class "LMP3 Pro/Am" --car 34 \
+    --rules rules.json --only-focus
+0:34:59 !  SC deployed
+0:34:59    Stay out: pit window not open; pit window opens at 0:49:53; Alexander BUKHANTSOV still needs 15 min of drive time
+0:43:46    SC ending, green flag
+0:49:01 !  Pace drop: last 3 laps +1.8s on stint median
+0:52:28 !  Driver change needed by 1:07:00 so Christian DANNEMAND JÖRGENSEN can reach minimum drive time
+0:55:02 !  FCY deployed
+0:55:02 !! BOX BOX: stopping under FCY saves ~80s (95% of similar stops gained time)
+0:56:49 !  We in the pits (lap 28, under FCY)
+0:57:10    FCY ending, green flag
+1:01:31    #34 out of the pits: service stop, pit lane 173s, Alexander BUKHANTSOV -> Christian DANNEMAND JÖRGENSEN
+```
 
-| What the pit wall says | Result |
-|---|---:|
-| Class order vs official results (penalised cars excluded) | 99.6% of pairs |
-| Driver-change stops inside the predicted pit window | 95.2% |
-| Minimum drive time | 100% |
-| Cost of a green-flag stop beyond pit-lane time | ±4.6 s median error |
-| Caution call right when the outcome was clear | 94.1% |
-| What a caution stop gains | ±8.1 s median error |
-| "X% of similar stops gained time" under a caution | calibrated (error 0.029) |
-| Who is ahead after the stop cycle (one car stopped, one not) | 80.2% (timing screen 72.9%) |
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/img/divider-dark.svg">
+  <img src="docs/img/divider-light.svg" alt="" width="100%">
+</picture>
 
-What timing data cannot know is stated, not hidden: a Safety Car queue that has not formed
-yet, post-race penalties, the first race of a new length. Caution calls are scored mostly on
-ELMS: in Le Mans Cup the whole field usually stops under the same caution, which leaves
-nobody to compare with. [Case study: the 2026 season](docs/CASE_STUDY_LMC_2026.md).
+## Telemetry
 
-## After the race
+<p align="center">
+  <img src="docs/img/telemetry.png" alt="Accuracy on 100 real races: caution calls right 94.1% of the time when the outcome was clear; caution gain error 8.1 s; class order 99.6% against official results; who is ahead after the stop cycle 80.2%, against 72.9% for the timing screen. 13 of 13 targets met." width="100%">
+</p>
 
-`stintwise debrief` ranks each driver's clean pace in the class, compares every stop with
-the class median stop under the same flag, and lists cautions that came while the stop
-was still owed: a one-page answer to "where did the time go?".
+Every number comes from a chronological backtest on **100 real races** (Michelin Le Mans
+Cup and ELMS, 2019–2026, with the official classification of each race). Each race is
+predicted only from the races before it, and in-race facts only up to the second of each
+decision. Run it yourself with `stintwise benchmark data/races`.
 
-## Before the race
+<details>
+<summary><b>All 13 accuracy targets</b></summary>
 
-- **Stint planner:** stint lengths, double stints within the tyre allocation and driver
-  order under minimum and maximum drive times, solved exactly (dynamic programming,
-  checked against brute force).
-- **Caution what-if:** pit now or stay out for any point in a stint.
+| What the pit wall says | Result | Target |
+|---|---:|---:|
+| Class order agrees with the official results (penalised cars excluded) | 99.6% | ≥ 99% |
+| Laps match the official classification | 99.3% | ≥ 99% |
+| Driver-change stops inside the predicted pit window | 95.2% | ≥ 95% |
+| Stops per car | 90.3% | ≥ 85% |
+| Minimum drive time predicted exactly | 100% | ≥ 90% |
+| Drivers our drive-time count puts below the official minimum | 1.3% | ≤ 2% |
+| Green stop: cost beyond pit-lane time, median error | 4.6 s | ≤ 8 s |
+| Caution stop: gain, median error | 8.1 s | ≤ 30 s |
+| Caution stop: outcome inside the stated 90% range | 83.9% | ≥ 75% |
+| Caution stop: probability of gaining time, calibration error | 0.029 | ≤ 0.10 |
+| Caution call right when the outcome was clear (> 10 s either way) | 94.1% | ≥ 85% |
+| One car stopped, the other not: who is ahead after the cycle | 80.2% | ≥ 80% |
+| Service stops with a measured cost | 94.9% | ≥ 90% |
 
-## Quick start
+Full method, per-series results and what changed along the way: [docs/ACCURACY.md](docs/ACCURACY.md).
+</details>
+
+**What timing cannot see is said out loud.** A Safety Car queue that has not formed yet, a
+post-race penalty, the first race of a new length: the pit wall flags each one instead of
+guessing. Caution calls are scored mostly on ELMS, because in Le Mans Cup the whole field
+usually stops under the same caution and nobody is left to compare with.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/img/divider-dark.svg">
+  <img src="docs/img/divider-light.svg" alt="" width="100%">
+</picture>
+
+## Your race engineer
+
+Claude is the race engineer, and it runs on **your own Claude plan**.
+
+- **On claude.ai.** The pit wall runs as a claude.ai page. Ask by typing or by voice, in
+  English or Persian: *"Should we box under this caution?"*, *"Who is really leading once
+  the stops are done?"*, *"Is our drive time OK?"*. It can read the calls aloud.
+- **Every number is checked.** Claude takes every figure from the engine's tools, and the
+  page checks each number in the answer against the engine's data. Anything it cannot
+  trace is flagged.
+- **In Claude Desktop and Claude Code.** An MCP server gives Claude the same tools: race
+  state at any second, the radio feed, the debrief, the stint planner.
+
+```bash
+pip install -e ".[mcp]"
+claude mcp add stintwise -- stintwise mcp        # Claude Code
+```
+
+For Claude Desktop, add `{"command": "stintwise", "args": ["mcp"]}` under `mcpServers` in
+`claude_desktop_config.json`, then ask: *"Debrief car 71 in
+data/races/lmc-2026-r6-autodromo-do-algarve.csv"*.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/img/divider-dark.svg">
+  <img src="docs/img/divider-light.svg" alt="" width="100%">
+</picture>
+
+## How it works
+
+<p align="center">
+  <img src="docs/img/how-it-works.png" alt="Official Al Kamel timing feeds the Stintwise engine, which replays the race with only the timing that existed at each second and drives the pit wall, the Claude race engineer, the MCP tools and the command line." width="100%">
+</p>
+
+The live engine only uses timing that existed at the replayed second, so a replay shows
+exactly what the pit wall would have seen. The same engine runs in Python and in the
+browser, and the tests check that both give the same numbers on real Le Mans Cup and ELMS
+races. [Method and limits](docs/METHOD.md)
+
+<p align="center">
+  <img src="docs/img/pitwall.png" alt="The Stintwise pit wall: race clock, flag, timing tower with net order, our car with the pit window and the caution call, radio." width="100%">
+</p>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/img/divider-dark.svg">
+  <img src="docs/img/divider-light.svg" alt="" width="100%">
+</picture>
+
+## Lights out
+
+**1. Install** (Python 3.10 or later)
 
 ```bash
 git clone https://github.com/ar-karkon/Stintwise.git stintwise && cd stintwise
 python -m venv .venv && source .venv/bin/activate
 pip install -e ".[dev]"
-
-stintwise serve            # http://127.0.0.1:8000/pitwall/  (planner at /, API at /docs)
 ```
 
-```bash
-# Official timing and results of whole seasons (kept local, never committed)
-python scripts/fetch_alkamel.py lemanscup 2025 2026
-python scripts/fetch_alkamel.py elms 2021 2022 2023 2024 2025 2026   # caution history
+**2. Open the pit wall.** It starts with a demo race loaded.
 
-# Learn rules from earlier rounds, then replay a race as the pit wall saw it
+```bash
+stintwise serve        # pit wall: http://127.0.0.1:8000/pitwall/   planner: /   API: /docs
+```
+
+**3. Load real timing.** Whole seasons of official timing and results from the Al Kamel
+results sites. The files stay on your machine and are never committed.
+
+```bash
+python scripts/fetch_alkamel.py lemanscup 2025 2026
+python scripts/fetch_alkamel.py elms 2021 2022 2023 2024 2025 2026    # caution history
+```
+
+**4. Learn the rules from earlier rounds, then replay a race as the pit wall saw it.**
+
+```bash
 stintwise fit data/races/lmc-2025-*.csv data/races/lmc-2026-r[1245]-*.csv --class "LMP3 Pro/Am" --length 2h \
     --caution-from data/races/*-202[1-5]-*.csv data/races/*-2026-r[1-5]-*.csv > rules.json
 stintwise events  data/races/lmc-2026-r6-autodromo-do-algarve.csv --class "LMP3 Pro/Am" --car 34 --rules rules.json --only-focus
 stintwise replay  data/races/lmc-2026-r6-autodromo-do-algarve.csv --class "LMP3 Pro/Am" --car 34 --rules rules.json --at 55m
 stintwise debrief data/races/lmc-2026-r6-autodromo-do-algarve.csv --car 34
-stintwise benchmark data/races          # the accuracy report
+stintwise benchmark data/races        # the accuracy report
 ```
 
-Timing files: [docs/DATA.md](docs/DATA.md). They stay on your machine and are never
-committed.
+Any Al Kamel lap-analysis CSV can be added on the pit wall page (**+ Add timing CSV**) and replayed there.
+Timing file details: [docs/DATA.md](docs/DATA.md).
 
-## How it is built
+<details>
+<summary><b>Under the hood</b></summary>
 
 | Part | |
 |---|---|
-| `stintwise/timing.py` | Al Kamel Analysis CSV parser (flags normalised, Safety Car = `SF`) |
-| `stintwise/live.py` | race state at any race time, net order, drive time, caution calls, radio feed |
-| `stintwise/debrief.py`, `fit.py` | post-race debrief; rules learned from earlier races |
-| `stintwise/costs.py`, `caution_model.py` | stop cost against neighbours; caution calls |
-| `stintwise/official.py`, `evaluate.py` | official results; the accuracy benchmark |
-| `stintwise/planner.py`, `caution.py` | stint/tyre/driver optimiser; caution what-if |
+| `stintwise/timing.py` | Al Kamel lap-analysis parser (flags normalised, Safety Car = `SF`) |
+| `stintwise/live.py` | race state at any second: net order, drive time, caution calls, radio |
+| `stintwise/costs.py`, `caution_model.py` | stop cost against the cars that stayed out; the caution model |
+| `stintwise/fit.py`, `official.py` | rules learned from earlier races; official classifications |
+| `stintwise/debrief.py`, `evaluate.py` | post-race debrief; the accuracy benchmark |
+| `stintwise/planner.py`, `caution.py` | stint, tyre and driver optimiser; caution what-if |
 | `stintwise/mcp_server.py` | MCP tools for Claude Desktop and Claude Code |
-| `stintwise/static/engine.js` | the same engine in JavaScript for the pit wall page |
-| `stintwise/static/pitwall.html` | the pit wall (local server or claude.ai artifact) |
+| `stintwise/static/engine.js`, `pitwall.html` | the same engine in JavaScript, and the pit wall |
 
-The live engine only uses timing that existed at the replayed race time, so a replay
-shows exactly what the pit wall would have seen. The JavaScript engine gives exactly the
-same numbers as the Python engine on synthetic races and on real Le Mans Cup and ELMS
-races (`tests/test_js_parity.py`). [Method and limits](docs/METHOD.md) · [Roadmap](docs/ROADMAP.md)
+The README art is rendered from [docs/art](docs/art). [Roadmap](docs/ROADMAP.md)
+</details>
 
-MIT licensed. Not affiliated with any championship, team or timing provider.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/img/divider-dark.svg">
+  <img src="docs/img/divider-light.svg" alt="" width="100%">
+</picture>
+
+## Run it on your next race weekend
+
+Stintwise is looking for a Le Mans Cup or ELMS team to run it on the pit wall at a race
+weekend. [Open an issue](https://github.com/ar-karkon/Stintwise/issues)
+to set it up for your class, your drivers and your series' rules.
+
+<p align="center">
+  <img src="docs/brand/stintwise-icon.png" alt="Stintwise" width="64"><br>
+  <b><i>Strategy. Timing. Insight.</i></b><br>
+  <sub>MIT licensed. Not affiliated with any championship, team or timing provider.
+  Timing data belongs to the championships and their timing provider and is never redistributed here.</sub>
+</p>
