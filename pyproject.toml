@@ -28,7 +28,7 @@ stintwise = "stintwise.cli:main"
 where = ["src"]
 
 [tool.setuptools.package-data]
-stintwise = ["static/*"]
+stintwise = ["static/*", "static/img/*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
